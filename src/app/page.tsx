@@ -1,0 +1,396 @@
+"use client";
+
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import type {
+  ExtractedReport,
+  GuidanceResult,
+  SummaryResponse,
+  AppStage,
+} from "@/lib/types";
+import { LanguageSelect } from "@/components/LanguageSelect";
+import { CountrySelect } from "@/components/CountrySelect";
+import { UploadZone } from "@/components/UploadZone";
+import { GuidanceBanner } from "@/components/GuidanceBanner";
+import { SummaryCard } from "@/components/SummaryCard";
+import { AudioPlayer } from "@/components/AudioPlayer";
+import { ResultsTable } from "@/components/ResultsTable";
+import { DoctorCard } from "@/components/DoctorCard";
+import { ProgressStepper, StepKey } from "@/components/ProgressStepper";
+import languages from "@/lib/languages.json";
+import {
+  Activity,
+  ShieldCheck,
+  RefreshCw,
+  Trash2,
+  AlertCircle,
+  FileText,
+} from "lucide-react";
+
+export default function Home() {
+  const [stage, setStage] = useState<AppStage>("idle");
+  const [languageCode, setLanguageCode] = useState<string>("en-IN");
+  const [country, setCountry] = useState<string>("IN");
+  const [hasConsent, setHasConsent] = useState<boolean>(true);
+
+  const [report, setReport] = useState<ExtractedReport | null>(null);
+  const [guidance, setGuidance] = useState<GuidanceResult | null>(null);
+  const [summaryResponse, setSummaryResponse] = useState<SummaryResponse | null>(null);
+
+  const [stepperStep, setStepperStep] = useState<StepKey>("reading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isTranslating, setIsTranslating] = useState<boolean>(false);
+
+  const currentLang = useMemo(
+    () =>
+      (
+        languages as {
+          code: string;
+          englishName: string;
+          nativeName: string;
+          rtl: boolean;
+        }[]
+      ).find((l) => l.code === languageCode),
+    [languageCode]
+  );
+
+  // Request summary generation for a specific language
+  const requestSummary = useCallback(
+    async (rep: ExtractedReport, guid: GuidanceResult, langCode: string, countryCode: string) => {
+      setIsTranslating(true);
+      try {
+        const res = await fetch("/api/summarize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            report: rep,
+            guidance: guid,
+            languageCode: langCode,
+            country: countryCode,
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error("Failed to generate language summary");
+        }
+
+        const data: SummaryResponse = await res.json();
+        setSummaryResponse(data);
+      } catch (err) {
+        console.warn("Summary generation error:", err);
+      } finally {
+        setIsTranslating(false);
+      }
+    },
+    []
+  );
+
+  // Handle uploaded file
+  const handleFileSelected = async (file: File) => {
+    if (!hasConsent) {
+      setErrorMessage("Please accept the privacy consent checkbox to process your report.");
+      return;
+    }
+
+    setErrorMessage(null);
+    setStage("extracting");
+    setStepperStep("reading");
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      // 1. Vision extraction & clinical flags
+      const extractRes = await fetch("/api/extract", {
+        method: "POST",
+        body: formData,
+      });
+
+      const extractData = await extractRes.json();
+
+      if (!extractRes.ok) {
+        throw new Error(extractData.message || extractData.error || "Failed to process report");
+      }
+
+      setStepperStep("checking");
+      const extractedReport: ExtractedReport = extractData.report;
+      const extractedGuidance: GuidanceResult = extractData.guidance;
+
+      setReport(extractedReport);
+      setGuidance(extractedGuidance);
+
+      // 2. Multilingual summary and banner translation
+      setStepperStep("translating");
+      await requestSummary(extractedReport, extractedGuidance, languageCode, country);
+
+      setStage("ready");
+    } catch (err: unknown) {
+      console.error("Workflow error:", err);
+      setStage("error");
+      setErrorMessage(
+        err instanceof Error ? err.message : "An error occurred while analyzing the report."
+      );
+    }
+  };
+
+  // Mid-session language switch without re-uploading
+  const handleLanguageChange = (newCode: string) => {
+    setLanguageCode(newCode);
+    if (report && guidance && stage === "ready") {
+      requestSummary(report, guidance, newCode, country);
+    }
+  };
+
+  // Clear all data from page state (privacy by design)
+  const handleClear = () => {
+    setStage("idle");
+    setReport(null);
+    setGuidance(null);
+    setSummaryResponse(null);
+    setErrorMessage(null);
+    setIsTranslating(false);
+  };
+
+  // Compose speech text: Banner headline -> Doctor visit advice -> Steps -> Plain Summary
+  const speechText = useMemo(() => {
+    if (!summaryResponse || !guidance) return "";
+    const parts: string[] = [];
+
+    if (summaryResponse.banner) {
+      parts.push(summaryResponse.banner.headline);
+      parts.push(`Doctor visit recommendation: ${summaryResponse.banner.doctorVisit}.`);
+      if (summaryResponse.banner.steps && summaryResponse.banner.steps.length > 0) {
+        parts.push(summaryResponse.banner.steps.join(". "));
+      }
+    }
+
+    if (summaryResponse.summary) {
+      parts.push(summaryResponse.summary);
+    }
+
+    return parts.join(" ");
+  }, [summaryResponse, guidance]);
+
+  return (
+    <div className="min-h-screen bg-slate-50/60 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased">
+      {/* Top Navigation Bar */}
+      <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-sky-600 flex items-center justify-center text-white shadow-xs">
+              <Activity className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
+                  ReportSaathi
+                </span>
+                <span className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-full">
+                  AIMM 2026
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
+                AI Lab Report Explainer with Multilingual Voice & Clinical Guidance
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 ml-auto">
+            <LanguageSelect
+              selectedCode={languageCode}
+              onSelect={handleLanguageChange}
+              disabled={stage === "extracting"}
+            />
+            <CountrySelect
+              selectedCountry={country}
+              onSelect={setCountry}
+              disabled={stage === "extracting"}
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+        {/* Landing state */}
+        {stage === "idle" && (
+          <div className="space-y-8 max-w-2xl mx-auto text-center">
+            <div className="space-y-3">
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Understand your lab report in your own language.
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+                Upload any medical test (blood, urine, imaging, culture, pathology). Get an instant{" "}
+                <strong className="text-slate-900 dark:text-white font-semibold">color-coded guidance banner</strong>{" "}
+                telling you whether to see a doctor, and hear your results explained in{" "}
+                <span className="text-sky-600 dark:text-sky-400 font-semibold">{currentLang?.nativeName}</span>.
+              </p>
+            </div>
+
+            {/* Upload Zone */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+              <UploadZone
+                onFileSelected={handleFileSelected}
+                disabled={!hasConsent}
+              />
+
+              {/* Consent Checkbox */}
+              <label className="flex items-start gap-2.5 text-left text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={hasConsent}
+                  onChange={(e) => setHasConsent(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                />
+                <span>
+                  I consent to processing my test report. Patient names, IDs, and personal records are{" "}
+                  <strong className="text-slate-800 dark:text-slate-200">never stored or tracked</strong> on servers.
+                </span>
+              </label>
+            </div>
+
+            {/* Quick Demo Sample Reports */}
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Or test with sample data:
+              </span>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {[
+                  { name: "CBC Blood Test (Level 1)", file: "sample-cbc.png" },
+                  { name: "Diabetic Glucose (Level 2)", file: "sample-sugar.png" },
+                  { name: "Critical Troponin (Level 4)", file: "sample-critical.png" },
+                  { name: "Ultrasound Abdomen (Narrative)", file: "sample-usg.png" },
+                ].map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    onClick={() => {
+                      // Create a synthetic placeholder file for quick testing
+                      const blob = new Blob(["synthetic medical lab report"], { type: "image/png" });
+                      const testFile = new File([blob], s.file, { type: "image/png" });
+                      handleFileSelected(testFile);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs transition-all"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-sky-500" />
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Processing State */}
+        {stage === "extracting" && (
+          <div className="py-12 space-y-4">
+            <ProgressStepper
+              currentStep={stepperStep}
+              languageName={currentLang?.nativeName}
+            />
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={handleClear}
+                className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                Cancel processing
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Error State */}
+        {stage === "error" && (
+          <div className="max-w-lg mx-auto p-6 rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-600 flex items-center justify-center mx-auto">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-rose-900 dark:text-rose-100">
+                Could Not Process Report
+              </h3>
+              <p className="text-xs text-rose-700 dark:text-rose-300">
+                {errorMessage || "An unexpected error occurred."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleClear}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 shadow-xs hover:bg-slate-50"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Try another report
+            </button>
+          </div>
+        )}
+
+        {/* Results Screen */}
+        {stage === "ready" && report && guidance && (
+          <div className="space-y-6">
+            {/* Top Toolbar: Clear / Re-upload */}
+            <div className="flex items-center justify-between text-xs pb-1">
+              <span className="text-slate-500 font-medium">
+                Report for: <strong className="text-slate-900 dark:text-white">{report.report_type}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={handleClear}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Clear & Start New Report
+              </button>
+            </div>
+
+            {/* 1. Result-Based Guidance Banner */}
+            <GuidanceBanner
+              guidance={guidance}
+              translatedBanner={summaryResponse?.banner}
+              country={country}
+            />
+
+            {/* 2. Voice Player & AI Summary Card */}
+            <div className="space-y-4">
+              <AudioPlayer
+                speechText={speechText}
+                languageCode={languageCode}
+                disabled={isTranslating}
+              />
+
+              <SummaryCard
+                summaryResponse={summaryResponse}
+                languageCode={languageCode}
+                isLoading={isTranslating}
+              />
+            </div>
+
+            {/* 3. Doctor Questions & Lifestyle Tips */}
+            <DoctorCard
+              summaryResponse={summaryResponse}
+              languageCode={languageCode}
+            />
+
+            {/* 4. Complete Structured Lab Results Table */}
+            <div className="pt-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3">
+                Extracted Test Values & Reference Ranges
+              </h3>
+              <ResultsTable report={report} />
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Persistent Disclaimer Footer */}
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-6 mt-16 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
+        <div className="flex items-center justify-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+          <ShieldCheck className="w-4 h-4 text-emerald-500" />
+          <span>ReportSaathi — Artificial Intelligence for Manufacturing and Mankind (AIMM 2026)</span>
+        </div>
+        <p className="max-w-2xl mx-auto px-4 text-[11px] leading-relaxed">
+          Important Disclaimer: ReportSaathi provides informational explanations based strictly on values printed on your report. It does not provide medical diagnosis, treatment, or prescription advice. Always consult a licensed healthcare professional for any health concerns.
+        </p>
+      </footer>
+    </div>
+  );
+}

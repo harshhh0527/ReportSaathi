@@ -1,0 +1,65 @@
+{
+  "ruleSetVersion": "0.1-draft",
+  "thresholds": {
+    "mildMaxPct": 10,
+    "moderateMaxPct": 30,
+    "manyAbnormalCount": 4,
+    "unassessedMinLevel": 1
+  },
+  "criticalOverrides": {},
+  "qualitative": {
+    "abnormalLevel": 2,
+    "equivocalLevel": 2,
+    "semiQuantLevels": {
+      "trace": 1,
+      "+": 1,
+      "++": 2,
+      "+++": 2,
+      "++++": 3
+    }
+  },
+  "bandLabelLevels": {
+    "normal": 0,
+    "optimal": 0,
+    "desirable": 0,
+    "borderline": 1,
+    "intermediate": 1,
+    "high": 2,
+    "low": 2,
+    "very high": 3,
+    "critical": 4
+  },
+  "unmappedBandLevel": 2,
+  "microbiology": {
+    "growthMinLevel": 2
+  },
+  "narrative": {
+    "normalLevel": 1,
+    "abnormalLevel": 2,
+    "unclearLevel": 2,
+    "pathologyMinLevel": 2,
+    "escalationTerms": {
+      "level3": [],
+      "level4": []
+    }
+  },
+  "completeness": {
+    "mismatchMinLevel": 1
+  },
+  "timeframes": {
+    "level2": "within the next few days",
+    "level3": "today or tomorrow",
+    "level4": "now"
+  },
+  "emergency": {
+    "defaultCountry": "IN",
+    "numbers": {
+      "IN": "112",
+      "US": "911",
+      "UK": "999",
+      "EU": "112",
+      "AU": "000",
+      "AE": "998"
+    }
+  }
+}

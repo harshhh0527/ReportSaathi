@@ -1,0 +1,282 @@
+[
+  {
+    "code": "en-IN",
+    "englishName": "English (India)",
+    "nativeName": "English",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Aditi" }
+  },
+  {
+    "code": "hi-IN",
+    "englishName": "Hindi",
+    "nativeName": "हिन्दी",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Aditi" }
+  },
+  {
+    "code": "mr-IN",
+    "englishName": "Marathi",
+    "nativeName": "मराठी",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "marathi-female" }
+  },
+  {
+    "code": "ta-IN",
+    "englishName": "Tamil",
+    "nativeName": "தமிழ்",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "tamil-female" }
+  },
+  {
+    "code": "te-IN",
+    "englishName": "Telugu",
+    "nativeName": "తెలుగు",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "telugu-female" }
+  },
+  {
+    "code": "bn-IN",
+    "englishName": "Bengali",
+    "nativeName": "বাংলা",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "bengali-female" }
+  },
+  {
+    "code": "gu-IN",
+    "englishName": "Gujarati",
+    "nativeName": "ગુજરાતી",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "gujarati-female" }
+  },
+  {
+    "code": "kn-IN",
+    "englishName": "Kannada",
+    "nativeName": "ಕನ್ನಡ",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "kannada-female" }
+  },
+  {
+    "code": "ml-IN",
+    "englishName": "Malayalam",
+    "nativeName": "മലയാളം",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "malayalam-female" }
+  },
+  {
+    "code": "pa-IN",
+    "englishName": "Punjabi",
+    "nativeName": "ਪੰਜਾਬੀ",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "punjabi-female" }
+  },
+  {
+    "code": "or-IN",
+    "englishName": "Odia",
+    "nativeName": "ଓଡ଼ିଆ",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "odia-female" }
+  },
+  {
+    "code": "as-IN",
+    "englishName": "Assamese",
+    "nativeName": "অসমীয়া",
+    "rtl": false,
+    "voice": { "provider": "sarvam", "voiceId": "assamese-female" }
+  },
+  {
+    "code": "ur-IN",
+    "englishName": "Urdu",
+    "nativeName": "اردو",
+    "rtl": true,
+    "voice": { "provider": "sarvam", "voiceId": "urdu-female" }
+  },
+  {
+    "code": "ar",
+    "englishName": "Arabic",
+    "nativeName": "العربية",
+    "rtl": true,
+    "voice": { "provider": "polly", "voiceId": "Zeina" }
+  },
+  {
+    "code": "es-ES",
+    "englishName": "Spanish",
+    "nativeName": "Español",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Lucia" }
+  },
+  {
+    "code": "fr-FR",
+    "englishName": "French",
+    "nativeName": "Français",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Lea" }
+  },
+  {
+    "code": "de-DE",
+    "englishName": "German",
+    "nativeName": "Deutsch",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Vicki" }
+  },
+  {
+    "code": "pt-BR",
+    "englishName": "Portuguese",
+    "nativeName": "Português",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Vitoria" }
+  },
+  {
+    "code": "ja-JP",
+    "englishName": "Japanese",
+    "nativeName": "日本語",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Mizuki" }
+  },
+  {
+    "code": "ko-KR",
+    "englishName": "Korean",
+    "nativeName": "한국어",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Seoyeon" }
+  },
+  {
+    "code": "zh-CN",
+    "englishName": "Chinese (Simplified)",
+    "nativeName": "中文(简体)",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Zhiyu" }
+  },
+  {
+    "code": "it-IT",
+    "englishName": "Italian",
+    "nativeName": "Italiano",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Bianca" }
+  },
+  {
+    "code": "ru-RU",
+    "englishName": "Russian",
+    "nativeName": "Русский",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Tatyana" }
+  },
+  {
+    "code": "tr-TR",
+    "englishName": "Turkish",
+    "nativeName": "Türkçe",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Filiz" }
+  },
+  {
+    "code": "nl-NL",
+    "englishName": "Dutch",
+    "nativeName": "Nederlands",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Lotte" }
+  },
+  {
+    "code": "pl-PL",
+    "englishName": "Polish",
+    "nativeName": "Polski",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Ewa" }
+  },
+  {
+    "code": "sv-SE",
+    "englishName": "Swedish",
+    "nativeName": "Svenska",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Astrid" }
+  },
+  {
+    "code": "da-DK",
+    "englishName": "Danish",
+    "nativeName": "Dansk",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Naja" }
+  },
+  {
+    "code": "nb-NO",
+    "englishName": "Norwegian",
+    "nativeName": "Norsk",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Liv" }
+  },
+  {
+    "code": "ro-RO",
+    "englishName": "Romanian",
+    "nativeName": "Română",
+    "rtl": false,
+    "voice": { "provider": "polly", "voiceId": "Carmen" }
+  },
+  {
+    "code": "th-TH",
+    "englishName": "Thai",
+    "nativeName": "ไทย",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "vi-VN",
+    "englishName": "Vietnamese",
+    "nativeName": "Tiếng Việt",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "id-ID",
+    "englishName": "Indonesian",
+    "nativeName": "Bahasa Indonesia",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "ms-MY",
+    "englishName": "Malay",
+    "nativeName": "Bahasa Melayu",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "sw-KE",
+    "englishName": "Swahili",
+    "nativeName": "Kiswahili",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "ne-NP",
+    "englishName": "Nepali",
+    "nativeName": "नेपाली",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "si-LK",
+    "englishName": "Sinhala",
+    "nativeName": "සිංහල",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "my-MM",
+    "englishName": "Burmese",
+    "nativeName": "မြန်မာဘာသာ",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "am-ET",
+    "englishName": "Amharic",
+    "nativeName": "አማርኛ",
+    "rtl": false,
+    "voice": null
+  },
+  {
+    "code": "uk-UA",
+    "englishName": "Ukrainian",
+    "nativeName": "Українська",
+    "rtl": false,
+    "voice": null
+  }
+]
