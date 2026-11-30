@@ -44,6 +44,7 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<"triggers" | "doctor" | "table">("triggers");
+  const abortControllerRef = React.useRef<AbortController | null>(null);
 
   const currentLang = useMemo(
     () =>
@@ -58,14 +59,22 @@ export default function Home() {
     [languageCode]
   );
 
-  // Request summary generation for a specific language
+  // Request summary generation for a specific language with abort controller
   const requestSummary = useCallback(
     async (rep: ExtractedReport, guid: GuidanceResult, langCode: string, countryCode: string) => {
+      // Abort any existing in-flight translation request
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       setIsTranslating(true);
       try {
         const res = await fetch("/api/summarize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             report: rep,
             guidance: guid,
@@ -80,10 +89,15 @@ export default function Home() {
 
         const data: SummaryResponse = await res.json();
         setSummaryResponse(data);
-      } catch (err) {
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") {
+          return; // Intentionally aborted; new language is being fetched
+        }
         console.warn("Summary generation error:", err);
       } finally {
-        setIsTranslating(false);
+        if (abortControllerRef.current === controller) {
+          setIsTranslating(false);
+        }
       }
     },
     []
@@ -137,16 +151,22 @@ export default function Home() {
     }
   };
 
-  // Mid-session language switch without re-uploading
-  const handleLanguageChange = (newCode: string) => {
-    setLanguageCode(newCode);
-    if (report && guidance && stage === "ready") {
-      requestSummary(report, guidance, newCode, country);
-    }
-  };
+  // Mid-session language switch without re-uploading (memoized to prevent render loops)
+  const handleLanguageChange = useCallback(
+    (newCode: string) => {
+      setLanguageCode(newCode);
+      if (report && guidance && stage === "ready") {
+        requestSummary(report, guidance, newCode, country);
+      }
+    },
+    [report, guidance, stage, country, requestSummary]
+  );
 
   // Clear all data from page state (privacy by design)
   const handleClear = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
     setStage("idle");
     setReport(null);
     setGuidance(null);
@@ -155,21 +175,34 @@ export default function Home() {
     setIsTranslating(false);
   };
 
-  // Compose speech text: Banner headline -> Doctor visit advice -> Steps -> Plain Summary
+  // Compose speech text: Clinical Headline -> Advice -> Plain Summary -> Specific Lab Findings -> Actions
   const speechText = useMemo(() => {
     if (!summaryResponse || !guidance) return "";
     const parts: string[] = [];
 
+    // 1. Authoritative Clinical Guidance Headline
     if (summaryResponse.banner) {
       parts.push(summaryResponse.banner.headline);
       parts.push(`Doctor visit recommendation: ${summaryResponse.banner.doctorVisit}.`);
-      if (summaryResponse.banner.steps && summaryResponse.banner.steps.length > 0) {
-        parts.push(summaryResponse.banner.steps.join(". "));
-      }
     }
 
+    // 2. Executive Plain-Language Summary of the Patient's Report
     if (summaryResponse.summary) {
       parts.push(summaryResponse.summary);
+    }
+
+    // 3. Exact Triggering Test Findings from the Uploaded Report
+    if (guidance.triggers && guidance.triggers.length > 0) {
+      const triggerDetails = guidance.triggers
+        .map((t) => `${t.test}: ${t.value} ${t.unit || ""}, ${t.reason}`)
+        .join(". ");
+      parts.push(`Key report findings: ${triggerDetails}.`);
+    }
+
+    // 4. Action Steps
+    if (summaryResponse.banner?.steps && summaryResponse.banner.steps.length > 0) {
+      parts.push("Recommended next steps:");
+      parts.push(summaryResponse.banner.steps.join(". "));
     }
 
     return parts.join(" ");

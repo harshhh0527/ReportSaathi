@@ -19,6 +19,9 @@ export function LanguageSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const hasInitializedRef = useRef(false);
 
   useEffect(() => {
     fetch("/api/languages")
@@ -26,26 +29,29 @@ export function LanguageSelect({
       .then((data: LanguageResponseItem[]) => {
         setLanguages(data);
 
-        // Check localStorage or browser language if no selection yet
-        const stored = localStorage.getItem("reportsaathi_lang");
-        if (stored && data.some((l) => l.code === stored)) {
-          onSelect(stored);
-        } else if (!selectedCode) {
-          const browserLang = navigator.language;
-          const match =
-            data.find((l) => l.code === browserLang) ||
-            data.find((l) => l.code.startsWith(browserLang.split("-")[0]));
-          if (match) {
-            onSelect(match.code);
-          } else {
-            onSelect("en-IN");
+        // Only initialize default or stored language once on mount
+        if (!hasInitializedRef.current) {
+          hasInitializedRef.current = true;
+          const stored =
+            typeof window !== "undefined"
+              ? localStorage.getItem("reportsaathi_lang")
+              : null;
+          if (stored && data.some((l) => l.code === stored)) {
+            onSelectRef.current(stored);
+          } else if (!selectedCode) {
+            const browserLang =
+              typeof navigator !== "undefined" ? navigator.language : "en-IN";
+            const match =
+              data.find((l) => l.code === browserLang) ||
+              data.find((l) => l.code.startsWith(browserLang.split("-")[0]));
+            onSelectRef.current(match ? match.code : "en-IN");
           }
         }
       })
       .catch((err) => {
         console.error("Failed to load languages:", err);
       });
-  }, [onSelect, selectedCode]);
+  }, []);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

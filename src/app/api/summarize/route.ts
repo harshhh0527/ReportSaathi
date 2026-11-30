@@ -12,6 +12,19 @@ import type { LanguageEntry, Level } from "@/lib/types";
 
 export const maxDuration = 60;
 
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  fallbackMsg: string
+): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(fallbackMsg)), ms)
+    ),
+  ]);
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -94,7 +107,7 @@ export async function POST(req: NextRequest) {
       userPayload
     )}`;
 
-    // Attempt generation with Groq LPU (or Gemini fallback) with 1 retry on verification failure
+    // Attempt generation with Groq LPU (or Gemini fallback) protected by a 10s ceiling
     let summaryData: unknown = null;
     let attempts = 0;
 
@@ -105,13 +118,35 @@ export async function POST(req: NextRequest) {
       // Try Groq LPU first if configured, with failover to Gemini
       if (isGroqConfigured()) {
         try {
-          rawResponse = await generateTextWithGroq(systemPrompt, userPrompt);
+          rawResponse = await withTimeout(
+            generateTextWithGroq(systemPrompt, userPrompt),
+            10000,
+            "Groq inference timeout"
+          );
         } catch (groqErr) {
-          console.warn("Groq summarization failed, falling back to Gemini:", groqErr);
-          rawResponse = await generateTextWithGemini(systemPrompt, userPrompt);
+          console.warn("Groq summarization failed or timed out, falling back to Gemini:", groqErr);
+          try {
+            rawResponse = await withTimeout(
+              generateTextWithGemini(systemPrompt, userPrompt),
+              10000,
+              "Gemini inference timeout"
+            );
+          } catch (geminiErr) {
+            console.warn("Gemini fallback also failed:", geminiErr);
+            break; // Stop and serve prepared template immediately
+          }
         }
       } else {
-        rawResponse = await generateTextWithGemini(systemPrompt, userPrompt);
+        try {
+          rawResponse = await withTimeout(
+            generateTextWithGemini(systemPrompt, userPrompt),
+            12000,
+            "Gemini inference timeout"
+          );
+        } catch (geminiErr) {
+          console.warn("Gemini summarization failed:", geminiErr);
+          break;
+        }
       }
 
       try {
