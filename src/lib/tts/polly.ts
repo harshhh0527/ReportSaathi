@@ -10,9 +10,15 @@ import { prepareTextForSpeech } from "./chunk";
 let pollyClient: PollyClient | null = null;
 
 function getPollyClient(): PollyClient | null {
-  const region = process.env.AWS_REGION || "ap-south-1";
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+  const region =
+    process.env.POLLY_AWS_REGION ||
+    process.env.AWS_REGION ||
+    "ap-southeast-2";
+  const accessKeyId =
+    process.env.POLLY_AWS_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey =
+    process.env.POLLY_AWS_SECRET_ACCESS_KEY ||
+    process.env.AWS_SECRET_ACCESS_KEY;
 
   if (!accessKeyId || !secretAccessKey) {
     return null;
