@@ -23,8 +23,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Size check (10MB default)
-    const maxMb = Number(process.env.MAX_FILE_SIZE_MB || 10);
+    // Size check (20MB default)
+    const maxMb = Number(process.env.MAX_FILE_SIZE_MB || 20);
     if (file.size > maxMb * 1024 * 1024) {
       return NextResponse.json(
         { error: `File size exceeds the ${maxMb}MB limit.` },

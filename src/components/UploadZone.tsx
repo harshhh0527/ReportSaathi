@@ -12,7 +12,7 @@ interface UploadZoneProps {
 export function UploadZone({
   onFileSelected,
   disabled = false,
-  maxSizeMb = 10,
+  maxSizeMb = 20,
 }: UploadZoneProps) {
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
