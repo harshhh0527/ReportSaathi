@@ -28,6 +28,7 @@ import {
   AlertTriangle,
   HelpCircle,
   TableProperties,
+  ArrowLeft,
 } from "lucide-react";
 
 export default function Home() {
@@ -142,6 +143,9 @@ export default function Home() {
       await requestSummary(extractedReport, extractedGuidance, languageCode, country);
 
       setStage("ready");
+      if (typeof window !== "undefined") {
+        window.history.pushState({ stage: "ready" }, "", "#report");
+      }
     } catch (err: unknown) {
       console.error("Workflow error:", err);
       setStage("error");
@@ -150,6 +154,34 @@ export default function Home() {
       );
     }
   };
+
+  // Clear all data from page state & return to upload landing (privacy by design)
+  const handleClear = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    if (typeof window !== "undefined" && window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    setStage("idle");
+    setReport(null);
+    setGuidance(null);
+    setSummaryResponse(null);
+    setErrorMessage(null);
+    setIsTranslating(false);
+  }, []);
+
+  // Listen to browser native Back button (popstate) to return smoothly to upload screen
+  useEffect(() => {
+    const handlePopState = () => {
+      if (stage !== "idle") {
+        handleClear();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [stage, handleClear]);
 
   // Mid-session language switch without re-uploading (memoized to prevent render loops)
   const handleLanguageChange = useCallback(
@@ -161,19 +193,6 @@ export default function Home() {
     },
     [report, guidance, stage, country, requestSummary]
   );
-
-  // Clear all data from page state (privacy by design)
-  const handleClear = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    setStage("idle");
-    setReport(null);
-    setGuidance(null);
-    setSummaryResponse(null);
-    setErrorMessage(null);
-    setIsTranslating(false);
-  };
 
   // Compose speech text: Clinical Headline -> Advice -> Plain Summary -> Specific Lab Findings -> Actions
   const speechText = useMemo(() => {
@@ -233,6 +252,17 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2.5 ml-auto">
+            {stage !== "idle" && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shadow-2xs transition-all shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Upload New Report</span>
+                <span className="sm:hidden">Back</span>
+              </button>
+            )}
             <LanguageSelect
               selectedCode={languageCode}
               onSelect={handleLanguageChange}
@@ -373,10 +403,10 @@ export default function Home() {
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-sky-50 hover:text-sky-600 dark:hover:bg-slate-800 shadow-2xs transition-colors font-semibold"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                Clear & Start New Report
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Upload Another Report</span>
               </button>
             </div>
 

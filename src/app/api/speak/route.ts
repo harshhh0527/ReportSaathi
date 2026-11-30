@@ -3,6 +3,7 @@ import { SpeakRequestSchema } from "@/lib/schemas";
 import languages from "@/lib/languages.json";
 import { synthesizeWithPolly } from "@/lib/tts/polly";
 import { synthesizeWithSarvam } from "@/lib/tts/sarvam";
+import { synthesizeWithGoogleTts } from "@/lib/tts/googleTts";
 import type { LanguageEntry } from "@/lib/types";
 
 export const maxDuration = 30;
@@ -36,6 +37,11 @@ export async function POST(req: NextRequest) {
       } else if (langEntry.voice.provider === "sarvam") {
         audioBuffer = await synthesizeWithSarvam(text, languageCode);
       }
+    }
+
+    // 2. High-Fidelity Universal TTS fallback: guarantees real MP3 audio across all 40 languages
+    if (!audioBuffer) {
+      audioBuffer = await synthesizeWithGoogleTts(text, languageCode);
     }
 
     if (audioBuffer) {
