@@ -1,12 +1,14 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
+export const GEMINI_DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
 let genAIInstance: GoogleGenerativeAI | null = null;
 
 export function getGeminiClient(): GoogleGenerativeAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error(
-      "GEMINI_API_KEY is not set. Please provide a valid Gemini API key in .env.local"
+      "GEMINI_API_KEY is not set. Please provide a valid Gemini API key in .env"
     );
   }
   if (!genAIInstance) {
@@ -22,7 +24,7 @@ export async function extractWithGemini(
 ): Promise<string> {
   const ai = getGeminiClient();
   const model = ai.getGenerativeModel({
-    model: "gemini-2.0-flash",
+    model: GEMINI_DEFAULT_MODEL,
     systemInstruction: systemPrompt,
     generationConfig: {
       responseMimeType: "application/json",
@@ -53,7 +55,7 @@ export async function generateTextWithGemini(
 ): Promise<string> {
   const ai = getGeminiClient();
   const model = ai.getGenerativeModel({
-    model: "gemini-2.0-flash",
+    model: GEMINI_DEFAULT_MODEL,
     systemInstruction: systemPrompt,
     generationConfig: {
       responseMimeType: "application/json",
