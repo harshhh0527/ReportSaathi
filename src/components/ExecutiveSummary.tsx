@@ -3,7 +3,7 @@
 import React from "react";
 import type { SummaryResponse } from "@/lib/types";
 import languages from "@/lib/languages.json";
-import { Sparkles, Globe, FileText } from "lucide-react";
+import { Sparkles, Globe, FileText, Loader2 } from "lucide-react";
 import { AudioPlayer } from "./AudioPlayer";
 
 interface ExecutiveSummaryProps {
@@ -32,21 +32,22 @@ export function ExecutiveSummary({
 
   if (isLoading) {
     return (
-      <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs animate-pulse space-y-3">
+      <div className="w-full rounded-2xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/40 dark:bg-sky-950/20 p-5 shadow-xs space-y-3 animate-in fade-in">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800" />
-            <div className="w-40 h-4 rounded-md bg-slate-200 dark:bg-slate-800" />
+            <Loader2 className="w-4 h-4 text-sky-600 dark:text-sky-400 animate-spin" />
+            <span className="text-xs font-semibold text-sky-900 dark:text-sky-200">
+              Translating report summary to {currentLang?.nativeName || "selected language"} ({currentLang?.englishName || languageCode})...
+            </span>
           </div>
-          <div className="w-20 h-4 rounded-md bg-slate-100 dark:bg-slate-800" />
+          <span className="text-[10px] uppercase font-bold tracking-wider text-sky-500">
+            Translating
+          </span>
         </div>
-        <div className="space-y-2">
-          <div className="w-full h-3.5 rounded-md bg-slate-100 dark:bg-slate-800" />
-          <div className="w-11/12 h-3.5 rounded-md bg-slate-100 dark:bg-slate-800" />
-          <div className="w-4/5 h-3.5 rounded-md bg-slate-100 dark:bg-slate-800" />
-        </div>
-        <div className="pt-2">
-          <div className="w-full h-12 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        <div className="space-y-2 animate-pulse pt-1">
+          <div className="w-full h-3 rounded-md bg-slate-200 dark:bg-slate-800" />
+          <div className="w-11/12 h-3 rounded-md bg-slate-200 dark:bg-slate-800" />
+          <div className="w-4/5 h-3 rounded-md bg-slate-200 dark:bg-slate-800" />
         </div>
       </div>
     );

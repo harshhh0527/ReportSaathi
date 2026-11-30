@@ -52,31 +52,28 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const fileBuffer = Buffer.from(arrayBuffer);
 
-    // Extract with Groq Vision (for images) or Gemini Vision (for PDF / fallback)
+    // Extract with Gemini Vision (with multi-model fallback) and Groq Vision failover
     let rawJson = "";
     const isImage = file.type.startsWith("image/");
 
-    if (isImage && isGroqConfigured()) {
-      try {
-        rawJson = await extractWithGroqVision(
-          fileBuffer,
-          file.type,
-          EXTRACTION_SYSTEM_PROMPT
-        );
-      } catch (groqErr) {
-        console.warn("Groq Vision extraction failed, falling back to Gemini:", groqErr);
-        rawJson = await extractWithGemini(
-          fileBuffer,
-          file.type,
-          EXTRACTION_SYSTEM_PROMPT
-        );
-      }
-    } else {
+    try {
       rawJson = await extractWithGemini(
         fileBuffer,
         file.type,
         EXTRACTION_SYSTEM_PROMPT
       );
+    } catch (geminiErr) {
+      console.warn("Gemini extraction failed across all fallback models:", geminiErr);
+      if (isImage && isGroqConfigured()) {
+        console.log("Failing over to Groq Vision extraction...");
+        rawJson = await extractWithGroqVision(
+          fileBuffer,
+          file.type,
+          EXTRACTION_SYSTEM_PROMPT
+        );
+      } else {
+        throw geminiErr;
+      }
     }
 
     let parsed: unknown;
@@ -213,8 +210,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ report, guidance, qualityResult });
   } catch (err: unknown) {
     console.error("Extraction error:", err);
-    const message =
-      err instanceof Error ? err.message : "Failed to extract report data";
+    let message = "Failed to extract report data. Please try again.";
+    if (err instanceof Error) {
+      if (err.message.includes("503") || err.message.includes("high demand") || err.message.includes("Service Unavailable")) {
+        message = "The medical AI model is experiencing high demand. Please try again in a few seconds.";
+      } else {
+        message = err.message;
+      }
+    }
     return NextResponse.json(
       { error: "EXTRACTION_FAILED", message },
       { status: 500 }

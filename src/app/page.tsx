@@ -43,6 +43,7 @@ export default function Home() {
 
   const [stepperStep, setStepperStep] = useState<StepKey>("reading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [translationError, setTranslationError] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<"triggers" | "doctor" | "table">("triggers");
   const abortControllerRef = React.useRef<AbortController | null>(null);
@@ -71,6 +72,7 @@ export default function Home() {
       abortControllerRef.current = controller;
 
       setIsTranslating(true);
+      setTranslationError(null);
       try {
         const res = await fetch("/api/summarize", {
           method: "POST",
@@ -95,6 +97,7 @@ export default function Home() {
           return; // Intentionally aborted; new language is being fetched
         }
         console.warn("Summary generation error:", err);
+        setTranslationError("Could not translate report into the selected language. Please try again.");
       } finally {
         if (abortControllerRef.current === controller) {
           setIsTranslating(false);
@@ -168,6 +171,7 @@ export default function Home() {
     setGuidance(null);
     setSummaryResponse(null);
     setErrorMessage(null);
+    setTranslationError(null);
     setIsTranslating(false);
   }, []);
 
@@ -194,37 +198,32 @@ export default function Home() {
     [report, guidance, stage, country, requestSummary]
   );
 
-  // Compose speech text: Clinical Headline -> Advice -> Plain Summary -> Specific Lab Findings -> Actions
+  // Compose 100% native speech text without hardcoded English prefixes
   const speechText = useMemo(() => {
     if (!summaryResponse || !guidance) return "";
     const parts: string[] = [];
 
-    // 1. Authoritative Clinical Guidance Headline
+    // 1. Authoritative Clinical Guidance Headline & Meaning (localized)
     if (summaryResponse.banner) {
-      parts.push(summaryResponse.banner.headline);
-      parts.push(`Doctor visit recommendation: ${summaryResponse.banner.doctorVisit}.`);
+      if (summaryResponse.banner.headline) {
+        parts.push(summaryResponse.banner.headline);
+      }
+      if (summaryResponse.banner.meaning) {
+        parts.push(summaryResponse.banner.meaning);
+      }
     }
 
-    // 2. Executive Plain-Language Summary of the Patient's Report
+    // 2. Executive Plain-Language Summary of the Patient's Report (localized)
     if (summaryResponse.summary) {
       parts.push(summaryResponse.summary);
     }
 
-    // 3. Exact Triggering Test Findings from the Uploaded Report
-    if (guidance.triggers && guidance.triggers.length > 0) {
-      const triggerDetails = guidance.triggers
-        .map((t) => `${t.test}: ${t.value} ${t.unit || ""}, ${t.reason}`)
-        .join(". ");
-      parts.push(`Key report findings: ${triggerDetails}.`);
-    }
-
-    // 4. Action Steps
+    // 3. Recommended Action Steps (localized)
     if (summaryResponse.banner?.steps && summaryResponse.banner.steps.length > 0) {
-      parts.push("Recommended next steps:");
       parts.push(summaryResponse.banner.steps.join(". "));
     }
 
-    return parts.join(" ");
+    return parts.join(". ");
   }, [summaryResponse, guidance]);
 
   return (
@@ -417,6 +416,20 @@ export default function Home() {
               country={country}
               compact={true}
             />
+
+            {/* Translation Error Notice with Retry */}
+            {translationError && (
+              <div className="flex items-center justify-between p-3.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-800 dark:text-rose-200">
+                <span>{translationError}</span>
+                <button
+                  type="button"
+                  onClick={() => requestSummary(report, guidance, languageCode, country)}
+                  className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold transition-colors shrink-0 ml-3"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
             {/* 2. Executive 1-Paragraph Summary & Integrated Voice Player (Visible upfront without scrolling) */}
             <ExecutiveSummary

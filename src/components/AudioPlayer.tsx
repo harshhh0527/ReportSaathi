@@ -61,6 +61,9 @@ export function AudioPlayer({
 
   useEffect(() => {
     stopAllAudio();
+    if (audioUrl) {
+      URL.revokeObjectURL(audioUrl);
+    }
     setAudioUrl(null);
     setIsUsingBrowserTts(false);
     setVoiceNotice(null);
