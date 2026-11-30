@@ -10,7 +10,8 @@ import type {
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { CountrySelect } from "@/components/CountrySelect";
 import { UploadZone } from "@/components/UploadZone";
-import { GuidanceBanner } from "@/components/GuidanceBanner";
+import { GuidanceBanner, GuidanceTriggersAndSteps } from "@/components/GuidanceBanner";
+import { ExecutiveSummary } from "@/components/ExecutiveSummary";
 import { SummaryCard } from "@/components/SummaryCard";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { ResultsTable } from "@/components/ResultsTable";
@@ -24,6 +25,9 @@ import {
   Trash2,
   AlertCircle,
   FileText,
+  AlertTriangle,
+  HelpCircle,
+  TableProperties,
 } from "lucide-react";
 
 export default function Home() {
@@ -39,6 +43,7 @@ export default function Home() {
   const [stepperStep, setStepperStep] = useState<StepKey>("reading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<"triggers" | "doctor" | "table">("triggers");
 
   const currentLang = useMemo(
     () =>
@@ -342,40 +347,94 @@ export default function Home() {
               </button>
             </div>
 
-            {/* 1. Result-Based Guidance Banner */}
+            {/* 1. Compact Result-Based Guidance Banner */}
             <GuidanceBanner
               guidance={guidance}
               translatedBanner={summaryResponse?.banner}
               country={country}
+              compact={true}
             />
 
-            {/* 2. Voice Player & AI Summary Card */}
-            <div className="space-y-4">
-              <AudioPlayer
-                speechText={speechText}
-                languageCode={languageCode}
-                disabled={isTranslating}
-              />
-
-              <SummaryCard
-                summaryResponse={summaryResponse}
-                languageCode={languageCode}
-                isLoading={isTranslating}
-              />
-            </div>
-
-            {/* 3. Doctor Questions & Lifestyle Tips */}
-            <DoctorCard
+            {/* 2. Executive 1-Paragraph Summary & Integrated Voice Player (Visible upfront without scrolling) */}
+            <ExecutiveSummary
               summaryResponse={summaryResponse}
+              speechText={speechText}
               languageCode={languageCode}
+              isLoading={isTranslating}
             />
 
-            {/* 4. Complete Structured Lab Results Table */}
-            <div className="pt-2">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3">
-                Extracted Test Values & Reference Ranges
-              </h3>
-              <ResultsTable report={report} />
+            {/* 3. Zero-Scroll Segmented Navigation Tabs */}
+            <div className="space-y-4 pt-2">
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("triggers")}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    activeTab === "triggers"
+                      ? "bg-sky-600 text-white shadow-xs"
+                      : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>Triggers & What to Do ({guidance.triggers.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("doctor")}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    activeTab === "doctor"
+                      ? "bg-sky-600 text-white shadow-xs"
+                      : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  <span>
+                    Questions for Doctor ({summaryResponse?.doctor_questions?.length || 0})
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("table")}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    activeTab === "table"
+                      ? "bg-sky-600 text-white shadow-xs"
+                      : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <TableProperties className="w-3.5 h-3.5" />
+                  <span>Complete Lab Table ({report.tests.length})</span>
+                </button>
+              </div>
+
+              {/* Tab 1: Triggers & Guidance Steps */}
+              {activeTab === "triggers" && (
+                <div className="animate-in fade-in duration-200">
+                  <GuidanceTriggersAndSteps
+                    guidance={guidance}
+                    translatedBanner={summaryResponse?.banner}
+                    country={country}
+                  />
+                </div>
+              )}
+
+              {/* Tab 2: Questions for Doctor & Lifestyle Tips */}
+              {activeTab === "doctor" && (
+                <div className="animate-in fade-in duration-200">
+                  <DoctorCard
+                    summaryResponse={summaryResponse}
+                    languageCode={languageCode}
+                  />
+                </div>
+              )}
+
+              {/* Tab 3: Complete Structured Lab Results Table */}
+              {activeTab === "table" && (
+                <div className="animate-in fade-in duration-200">
+                  <ResultsTable report={report} />
+                </div>
+              )}
             </div>
           </div>
         )}
