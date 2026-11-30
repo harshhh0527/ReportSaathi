@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { EXTRACTION_SYSTEM_PROMPT } from "@/lib/prompts";
 import { extractWithGemini } from "@/lib/gemini";
+import { extractWithGroqVision, isGroqConfigured } from "@/lib/groq";
 import { ExtractionResponseSchema, ExtractionErrorSchema } from "@/lib/schemas";
 import { computeTestStatus } from "@/lib/flags";
 import { matchCatalogTest } from "@/lib/catalog";
@@ -51,12 +52,32 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const fileBuffer = Buffer.from(arrayBuffer);
 
-    // Call Gemini Vision
-    const rawJson = await extractWithGemini(
-      fileBuffer,
-      file.type,
-      EXTRACTION_SYSTEM_PROMPT
-    );
+    // Extract with Groq Vision (for images) or Gemini Vision (for PDF / fallback)
+    let rawJson = "";
+    const isImage = file.type.startsWith("image/");
+
+    if (isImage && isGroqConfigured()) {
+      try {
+        rawJson = await extractWithGroqVision(
+          fileBuffer,
+          file.type,
+          EXTRACTION_SYSTEM_PROMPT
+        );
+      } catch (groqErr) {
+        console.warn("Groq Vision extraction failed, falling back to Gemini:", groqErr);
+        rawJson = await extractWithGemini(
+          fileBuffer,
+          file.type,
+          EXTRACTION_SYSTEM_PROMPT
+        );
+      }
+    } else {
+      rawJson = await extractWithGemini(
+        fileBuffer,
+        file.type,
+        EXTRACTION_SYSTEM_PROMPT
+      );
+    }
 
     let parsed: unknown;
     try {

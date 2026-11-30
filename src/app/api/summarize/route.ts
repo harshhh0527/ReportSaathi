@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SummarizeRequestSchema, SummaryResponseSchema } from "@/lib/schemas";
 import { buildSummaryPrompt } from "@/lib/prompts";
 import { generateTextWithGemini } from "@/lib/gemini";
+import { generateTextWithGroq, isGroqConfigured } from "@/lib/groq";
 import { bannerTemplates } from "@/lib/bannerTemplates";
 import { verifyBannerTranslation } from "@/lib/bannerCheck";
 import { verifyLanguageScript } from "@/lib/langcheck";
@@ -93,16 +94,25 @@ export async function POST(req: NextRequest) {
       userPayload
     )}`;
 
-    // Attempt generation with 1 retry on verification failure
+    // Attempt generation with Groq LPU (or Gemini fallback) with 1 retry on verification failure
     let summaryData: unknown = null;
     let attempts = 0;
 
     while (attempts < 2) {
       attempts++;
-      const rawResponse = await generateTextWithGemini(
-        systemPrompt,
-        userPrompt
-      );
+      let rawResponse = "";
+
+      // Try Groq LPU first if configured, with failover to Gemini
+      if (isGroqConfigured()) {
+        try {
+          rawResponse = await generateTextWithGroq(systemPrompt, userPrompt);
+        } catch (groqErr) {
+          console.warn("Groq summarization failed, falling back to Gemini:", groqErr);
+          rawResponse = await generateTextWithGemini(systemPrompt, userPrompt);
+        }
+      } else {
+        rawResponse = await generateTextWithGemini(systemPrompt, userPrompt);
+      }
 
       try {
         const parsed = JSON.parse(rawResponse);
