@@ -18,77 +18,77 @@
     "englishName": "Marathi",
     "nativeName": "मराठी",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "marathi-female" }
+    "voice": { "provider": "universal", "voiceId": "mr-female" }
   },
   {
     "code": "ta-IN",
     "englishName": "Tamil",
     "nativeName": "தமிழ்",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "tamil-female" }
+    "voice": { "provider": "universal", "voiceId": "ta-female" }
   },
   {
     "code": "te-IN",
     "englishName": "Telugu",
     "nativeName": "తెలుగు",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "telugu-female" }
+    "voice": { "provider": "universal", "voiceId": "te-female" }
   },
   {
     "code": "bn-IN",
     "englishName": "Bengali",
     "nativeName": "বাংলা",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "bengali-female" }
+    "voice": { "provider": "universal", "voiceId": "bn-female" }
   },
   {
     "code": "gu-IN",
     "englishName": "Gujarati",
     "nativeName": "ગુજરાતી",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "gujarati-female" }
+    "voice": { "provider": "universal", "voiceId": "gu-female" }
   },
   {
     "code": "kn-IN",
     "englishName": "Kannada",
     "nativeName": "ಕನ್ನಡ",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "kannada-female" }
+    "voice": { "provider": "universal", "voiceId": "kn-female" }
   },
   {
     "code": "ml-IN",
     "englishName": "Malayalam",
     "nativeName": "മലയാളം",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "malayalam-female" }
+    "voice": { "provider": "universal", "voiceId": "ml-female" }
   },
   {
     "code": "pa-IN",
     "englishName": "Punjabi",
     "nativeName": "ਪੰਜਾਬੀ",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "punjabi-female" }
+    "voice": { "provider": "universal", "voiceId": "pa-female" }
   },
   {
     "code": "or-IN",
     "englishName": "Odia",
     "nativeName": "ଓଡ଼ିଆ",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "odia-female" }
+    "voice": { "provider": "universal", "voiceId": "or-female" }
   },
   {
     "code": "as-IN",
     "englishName": "Assamese",
     "nativeName": "অসমীয়া",
     "rtl": false,
-    "voice": { "provider": "sarvam", "voiceId": "assamese-female" }
+    "voice": { "provider": "universal", "voiceId": "as-female" }
   },
   {
     "code": "ur-IN",
     "englishName": "Urdu",
     "nativeName": "اردو",
     "rtl": true,
-    "voice": { "provider": "sarvam", "voiceId": "urdu-female" }
+    "voice": { "provider": "universal", "voiceId": "ur-female" }
   },
   {
     "code": "ar",
@@ -214,69 +214,69 @@
     "englishName": "Thai",
     "nativeName": "ไทย",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "th-female" }
   },
   {
     "code": "vi-VN",
     "englishName": "Vietnamese",
     "nativeName": "Tiếng Việt",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "vi-female" }
   },
   {
     "code": "id-ID",
     "englishName": "Indonesian",
     "nativeName": "Bahasa Indonesia",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "id-female" }
   },
   {
     "code": "ms-MY",
     "englishName": "Malay",
     "nativeName": "Bahasa Melayu",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "ms-female" }
   },
   {
     "code": "sw-KE",
     "englishName": "Swahili",
     "nativeName": "Kiswahili",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "sw-female" }
   },
   {
     "code": "ne-NP",
     "englishName": "Nepali",
     "nativeName": "नेपाली",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "ne-female" }
   },
   {
     "code": "si-LK",
     "englishName": "Sinhala",
     "nativeName": "සිංහල",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "si-female" }
   },
   {
     "code": "my-MM",
     "englishName": "Burmese",
     "nativeName": "မြန်မာဘာသာ",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "my-female" }
   },
   {
     "code": "am-ET",
     "englishName": "Amharic",
     "nativeName": "አማርኛ",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "am-female" }
   },
   {
     "code": "uk-UA",
     "englishName": "Ukrainian",
     "nativeName": "Українська",
     "rtl": false,
-    "voice": null
+    "voice": { "provider": "universal", "voiceId": "uk-female" }
   }
 ]

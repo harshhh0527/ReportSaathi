@@ -127,5 +127,40 @@ export function verifyLanguageScript(
     return matches !== null && matches.length > 10;
   }
 
+  if (lang === "th") {
+    // Thai: 0E00-0E7F
+    const thaiRegex = /[\u0E00-\u0E7F]/g;
+    const matches = text.match(thaiRegex);
+    return matches !== null && matches.length > 10;
+  }
+
+  if (lang === "ko") {
+    // Korean: Hangul syllables & Jamo
+    const koRegex = /[\uAC00-\uD7AF\u1100-\u11FF]/g;
+    const matches = text.match(koRegex);
+    return matches !== null && matches.length > 5;
+  }
+
+  if (lang === "si") {
+    // Sinhala: 0D80-0DFF
+    const sinhalaRegex = /[\u0D80-\u0DFF]/g;
+    const matches = text.match(sinhalaRegex);
+    return matches !== null && matches.length > 10;
+  }
+
+  if (lang === "my") {
+    // Burmese (Myanmar): 1000-109F
+    const burmeseRegex = /[\u1000-\u109F]/g;
+    const matches = text.match(burmeseRegex);
+    return matches !== null && matches.length > 10;
+  }
+
+  if (lang === "am") {
+    // Amharic (Ethiopic): 1200-137F
+    const amharicRegex = /[\u1200-\u137F]/g;
+    const matches = text.match(amharicRegex);
+    return matches !== null && matches.length > 10;
+  }
+
   return true;
 }

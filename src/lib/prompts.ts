@@ -89,7 +89,7 @@ Return ONLY valid JSON:
 Rules for banner (translation only):
 A. Translate bannerTemplate faithfully. Do NOT add, remove, soften or
    strengthen any advice. Keep the same number of steps in the same order.
-B. Keep the emergency number digits exactly as given.
+B. Keep the emergency number digits clearly (e.g. 112). Always ensure the emergency number is recognizable.
 C. Use simple, clear wording a person with no medical background understands.
 
 Rules for summary:

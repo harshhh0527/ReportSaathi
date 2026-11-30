@@ -172,6 +172,10 @@ export async function POST(req: NextRequest) {
           if (bannerCheck.isValid && scriptCheck) {
             summaryData = candidate;
             break;
+          } else {
+            console.warn(
+              `Attempt ${attempts} failed validation for ${languageCode}: bannerValid=${bannerCheck.isValid} (${bannerCheck.errors.join(", ")}), scriptValid=${scriptCheck}`
+            );
           }
         }
       } catch (e) {
