@@ -25,13 +25,15 @@ export function isGroqConfigured(): boolean {
 }
 
 /**
- * Recommended production models on Groq LPU
+ * Production models on Groq LPU
+ * Uses GPT-OSS-120B (120B parameter reasoning model) on Groq LPU hardware
  */
-export const GROQ_TEXT_MODEL = "llama-3.3-70b-versatile";
+export const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
+export const GROQ_TEXT_FALLBACK_MODEL = "openai/gpt-oss-20b";
 export const GROQ_VISION_MODEL = "llama-3.2-11b-vision-preview";
 
 /**
- * High-speed JSON text generation using Groq LPU (Llama 3.3 70B Versatile)
+ * High-speed JSON text generation using Groq LPU (GPT-OSS 120B / 20B)
  */
 export async function generateTextWithGroq(
   systemPrompt: string,
@@ -42,21 +44,40 @@ export async function generateTextWithGroq(
     throw new Error("GROQ_API_KEY is not configured in the environment.");
   }
 
-  const completion = await client.chat.completions.create({
-    model: GROQ_TEXT_MODEL,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    response_format: { type: "json_object" },
-    temperature: 0.2,
-  });
+  try {
+    const completion = await client.chat.completions.create({
+      model: GROQ_TEXT_MODEL,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.2,
+    });
 
-  const content = completion.choices[0]?.message?.content;
-  if (!content) {
-    throw new Error("Groq returned an empty text completion response.");
+    const content = completion.choices[0]?.message?.content;
+    if (content) {
+      return content;
+    }
+  } catch (err) {
+    console.warn(`Groq primary model ${GROQ_TEXT_MODEL} failed, trying fallback ${GROQ_TEXT_FALLBACK_MODEL}:`, err);
+    const completion = await client.chat.completions.create({
+      model: GROQ_TEXT_FALLBACK_MODEL,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.2,
+    });
+
+    const content = completion.choices[0]?.message?.content;
+    if (content) {
+      return content;
+    }
   }
-  return content;
+
+  throw new Error("Groq returned an empty text completion response.");
 }
 
 /**
