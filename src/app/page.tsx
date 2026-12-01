@@ -356,36 +356,6 @@ export default function Home() {
                 </span>
               </label>
             </div>
-
-            {/* Quick Demo Sample Reports */}
-            <div className="space-y-2">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Or test with sample data:
-              </span>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {[
-                  { name: "CBC Blood Test (Level 1)", file: "sample-cbc.png" },
-                  { name: "Diabetic Glucose (Level 2)", file: "sample-sugar.png" },
-                  { name: "Critical Troponin (Level 4)", file: "sample-critical.png" },
-                  { name: "Ultrasound Abdomen (Narrative)", file: "sample-usg.png" },
-                ].map((s) => (
-                  <button
-                    key={s.name}
-                    type="button"
-                    onClick={() => {
-                      // Create a synthetic placeholder file for quick testing
-                      const blob = new Blob(["synthetic medical lab report"], { type: "image/png" });
-                      const testFile = new File([blob], s.file, { type: "image/png" });
-                      handleFileSelected(testFile);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs transition-all"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-sky-500" />
-                    {s.name}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         )}
 
