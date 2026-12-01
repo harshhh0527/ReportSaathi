@@ -16,6 +16,7 @@ import { SummaryCard } from "@/components/SummaryCard";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { ResultsTable } from "@/components/ResultsTable";
 import { DoctorCard } from "@/components/DoctorCard";
+import { DoctorVisitTab } from "@/components/DoctorVisitTab";
 import { ProgressStepper, StepKey } from "@/components/ProgressStepper";
 import languages from "@/lib/languages.json";
 import {
@@ -29,6 +30,9 @@ import {
   HelpCircle,
   TableProperties,
   ArrowLeft,
+  Stethoscope,
+  MapPin,
+  Navigation,
 } from "lucide-react";
 
 export default function Home() {
@@ -45,7 +49,9 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [translationError, setTranslationError] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<"triggers" | "doctor" | "table">("triggers");
+  const [activeTab, setActiveTab] = useState<"triggers" | "doctor" | "table" | "doctors">("triggers");
+  const [patientAddress, setPatientAddress] = useState<string>("");
+  const [patientCoords, setPatientCoords] = useState<{ lat: number; lng: number } | null>(null);
   const abortControllerRef = React.useRef<AbortController | null>(null);
 
   const currentLang = useMemo(
@@ -300,6 +306,41 @@ export default function Home() {
                 disabled={!hasConsent}
               />
 
+              {/* Optional Patient Location for Nearest Doctor Recommendation */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                <div className="relative flex-1">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={patientAddress}
+                    onChange={(e) => {
+                      setPatientAddress(e.target.value);
+                      setPatientCoords(null);
+                    }}
+                    placeholder="Optional: Enter your city, area, or pincode for nearest doctor"
+                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof navigator !== "undefined" && navigator.geolocation) {
+                      navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                          setPatientCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                          setPatientAddress("Current GPS Location");
+                        },
+                        () => {}
+                      );
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shrink-0"
+                >
+                  <Navigation className="w-3.5 h-3.5 text-sky-600" />
+                  <span>Use My Location</span>
+                </button>
+              </div>
+
               {/* Consent Checkbox */}
               <label className="flex items-start gap-2.5 text-left text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
                 <input
@@ -482,6 +523,19 @@ export default function Home() {
                   <TableProperties className="w-3.5 h-3.5" />
                   <span>Complete Lab Table ({report.tests.length})</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("doctors")}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    activeTab === "doctors"
+                      ? "bg-sky-600 text-white shadow-xs"
+                      : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <Stethoscope className="w-3.5 h-3.5" />
+                  <span>Doctor Visit</span>
+                </button>
               </div>
 
               {/* Tab 1: Triggers & Guidance Steps */}
@@ -509,6 +563,20 @@ export default function Home() {
               {activeTab === "table" && (
                 <div className="animate-in fade-in duration-200">
                   <ResultsTable report={report} />
+                </div>
+              )}
+
+              {/* Tab 4: Doctor Visit & Nearest Specialist */}
+              {activeTab === "doctors" && (
+                <div className="animate-in fade-in duration-200">
+                  <DoctorVisitTab
+                    report={report}
+                    guidance={guidance}
+                    patientAddress={patientAddress}
+                    onAddressChange={setPatientAddress}
+                    patientCoords={patientCoords}
+                    onCoordsChange={setPatientCoords}
+                  />
                 </div>
               )}
             </div>
