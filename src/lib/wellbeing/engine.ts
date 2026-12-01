@@ -107,7 +107,9 @@ export function checkAllergenMatch(
       const keywords = item.ingredientKeywords || [];
       const textToScan = [item.name.toLowerCase(), ...keywords.map((k) => k.toLowerCase())].join(" ");
       for (const syn of allergen.synonyms) {
-        if (textToScan.includes(syn.toLowerCase())) {
+        const escaped = syn.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const wordRegex = new RegExp(`\\b${escaped}\\b`, "i");
+        if (wordRegex.test(textToScan)) {
           return `Contains ${syn} (${allergen.label})`;
         }
       }
@@ -231,11 +233,19 @@ export function buildWellbeingBase(
     }
   }
 
-  // If Level 0 (all normal), provide general healthy eating focus
-  if (abnormalTests.length === 0) {
-    focusAreasSet.add("General Balanced Nutrition & Activity");
-    emphasiseTagReasons.set("high_fiber", "For everyday digestive and heart wellness");
-    emphasiseTagReasons.set("hydration", "For daily hydration and energy");
+  // If Level 0 (all normal) OR no abnormal test matched a specific rule, provide balanced nutrition focus
+  if (abnormalTests.length === 0 || emphasiseTagReasons.size === 0) {
+    if (focusAreasSet.size === 0) {
+      focusAreasSet.add("General Balanced Nutrition & Activity");
+    }
+    const defaultReason =
+      abnormalTests.length > 0
+        ? `For balanced nutrition alongside your ${abnormalTests[0].name} result`
+        : "For everyday digestive and heart wellness";
+    if (!emphasiseTagReasons.has("high_fiber")) emphasiseTagReasons.set("high_fiber", defaultReason);
+    if (!emphasiseTagReasons.has("antioxidant")) emphasiseTagReasons.set("antioxidant", defaultReason);
+    if (!emphasiseTagReasons.has("whole_grain")) emphasiseTagReasons.set("whole_grain", defaultReason);
+    if (!emphasiseTagReasons.has("hydration")) emphasiseTagReasons.set("hydration", "For daily hydration and energy");
   }
 
   const hiddenItems: HiddenItem[] = [];
