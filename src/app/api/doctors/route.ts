@@ -52,28 +52,48 @@ async function nominatimGeocode(
  * Worldwide geocoder: tries country-biased full address -> global full address -> city/region fallback.
  */
 async function geocodeWorldwide(
-  address: string,
-  country?: string
+  address: string
 ): Promise<{ lat: number; lng: number; displayName: string } | null> {
   const trimmed = address.trim();
   if (!trimmed) return null;
 
-  // 1. Try with selected country bias first
-  if (country) {
-    const biased = await nominatimGeocode(trimmed, country);
-    if (biased) return biased;
-  }
-
-  // 2. Try global search without country restriction
+  // 1. Try global Nominatim search (no country restriction)
   const globalMatch = await nominatimGeocode(trimmed);
   if (globalMatch) return globalMatch;
 
-  // 3. Try city-biased Photon geocoder for local neighborhoods/streets
+  // 2. Try global Photon search (handles street + region names like "27 martingrove way, NE, alberta, canada")
+  try {
+    const photonRes = await fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=1`,
+      { headers: NOMINATIM_HEADERS }
+    );
+    if (photonRes.ok) {
+      const pData = (await photonRes.json()) as {
+        features?: {
+          geometry?: { coordinates?: [number, number] };
+          properties?: { name?: string; street?: string; city?: string; state?: string; country?: string };
+        }[];
+      };
+      const f = pData.features?.[0];
+      if (f?.geometry?.coordinates) {
+        const [lng, lat] = f.geometry.coordinates;
+        const props = f.properties || {};
+        const displayName = [props.name || props.street, props.city, props.state, props.country]
+          .filter(Boolean)
+          .join(", ");
+        return { lat, lng, displayName: displayName || trimmed };
+      }
+    }
+  } catch {
+    // Continue to city fallback
+  }
+
+  // 3. Fallback to city/region
   if (trimmed.includes(",")) {
     const parts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
     const cityPart = parts[parts.length - 1];
     if (cityPart) {
-      const cityGeo = (country ? await nominatimGeocode(cityPart, country) : null) || (await nominatimGeocode(cityPart));
+      const cityGeo = await nominatimGeocode(cityPart);
       if (cityGeo) {
         try {
           const photonRes = await fetch(
@@ -297,7 +317,7 @@ export async function POST(req: NextRequest) {
     let resolvedLocation = address?.trim() || "";
 
     if ((typeof lat !== "number" || typeof lng !== "number") && resolvedLocation) {
-      const geo = await geocodeWorldwide(resolvedLocation, country);
+      const geo = await geocodeWorldwide(resolvedLocation);
       if (!geo) {
         return NextResponse.json(
           {
