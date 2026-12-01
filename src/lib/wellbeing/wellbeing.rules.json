@@ -1,0 +1,67 @@
+{
+  "version": "1.0-draft",
+  "status": "draft: needs registered dietitian review",
+  "safetyGates": {
+    "cardiacKeywords": ["troponin", "nt-probnp", "bnp", "ck-mb"],
+    "kidneyKeywords": ["creatinine", "egfr", "urea", "bun"],
+    "liverKeywords": ["bilirubin", "sgpt", "sgot", "alt", "ast", "alp", "ggt"]
+  },
+  "rules": [
+    {
+      "id": "lipids_high",
+      "focusArea": "Lipids & Triglycerides",
+      "keywords": ["triglyceride", "triglycerides", "cholesterol", "ldl", "vldl", "triglyceride / hdl", "tc/hdl"],
+      "statuses": ["HIGH", "ABNORMAL"],
+      "emphasiseTags": ["high_fiber", "omega3", "soluble_fiber", "whole_grain", "lean_protein", "hydration"],
+      "limitTags": ["saturated_fat", "refined_sugar", "refined_carb", "fried", "trans_fat"]
+    },
+    {
+      "id": "hdl_low",
+      "focusArea": "Low HDL Cholesterol",
+      "keywords": ["hdl"],
+      "statuses": ["LOW"],
+      "emphasiseTags": ["healthy_fat", "omega3", "high_fiber"],
+      "limitTags": ["trans_fat", "refined_sugar"]
+    },
+    {
+      "id": "glucose_high",
+      "focusArea": "Blood Sugar / HbA1c",
+      "keywords": ["glucose", "hba1c", "fasting blood sugar", "ppbs", "rbs", "sugar"],
+      "statuses": ["HIGH", "ABNORMAL"],
+      "emphasiseTags": ["low_gi", "high_fiber", "whole_grain", "lean_protein", "hydration"],
+      "limitTags": ["high_sugar", "refined_carb", "high_gi"]
+    },
+    {
+      "id": "anemia_low",
+      "focusArea": "Hemoglobin, Iron, B12 & Folate",
+      "keywords": ["hemoglobin", "hb", "iron", "ferritin", "b12", "folate", "rbc", "mcv"],
+      "statuses": ["LOW", "ABNORMAL"],
+      "emphasiseTags": ["iron_rich", "vitamin_c", "folate_rich", "b12_rich", "protein"],
+      "limitTags": ["tea_with_meals"]
+    },
+    {
+      "id": "vitamin_d_low",
+      "focusArea": "Low Vitamin D",
+      "keywords": ["vitamin d", "25-hydroxy"],
+      "statuses": ["LOW"],
+      "emphasiseTags": ["vitamin_d", "calcium_rich", "healthy_fat"],
+      "limitTags": []
+    },
+    {
+      "id": "uric_acid_high",
+      "focusArea": "High Uric Acid",
+      "keywords": ["uric acid"],
+      "statuses": ["HIGH", "ABNORMAL"],
+      "emphasiseTags": ["hydration", "vitamin_c", "low_purine", "high_fiber"],
+      "limitTags": ["high_purine", "high_sugar", "organ_meat", "shellfish"]
+    },
+    {
+      "id": "inflammation_high",
+      "focusArea": "Inflammation Markers",
+      "keywords": ["esr", "crp", "c-reactive", "wbc", "tlc"],
+      "statuses": ["HIGH", "ABNORMAL"],
+      "emphasiseTags": ["antioxidant", "omega3", "high_fiber", "hydration"],
+      "limitTags": ["refined_sugar", "fried", "saturated_fat"]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "version": "1.0-draft",
+  "status": "draft: needs registered dietitian review",
+  "groups": [
+    {
+      "id": "food",
+      "label": "Food Allergies",
+      "items": [
+        { "id": "peanut", "label": "Peanut", "synonyms": ["peanut", "groundnut", "moongfali", "singdana"] },
+        { "id": "tree_nuts", "label": "Tree Nuts (almond, cashew, walnut, pistachio, hazelnut, pecan)", "synonyms": ["almond", "badam", "cashew", "kaju", "walnut", "akhrot", "pistachio", "pista", "hazelnut", "pecan", "tree nut"] },
+        { "id": "milk", "label": "Milk / Dairy", "synonyms": ["milk", "curd", "dahi", "paneer", "ghee", "butter", "whey", "casein", "cheese", "lassi", "buttermilk", "chaas", "yogurt", "rabri", "khoya"] },
+        { "id": "egg", "label": "Egg", "synonyms": ["egg", "anda", "omelette", "albumin"] },
+        { "id": "wheat", "label": "Wheat", "synonyms": ["wheat", "atta", "maida", "suji", "rava", "daliya", "roti", "chapati", "naan", "bread", "pasta", "semolina"] },
+        { "id": "soy", "label": "Soy", "synonyms": ["soy", "soya", "tofu", "soybean", "edamame", "tempeh"] },
+        { "id": "fish", "label": "Fish", "synonyms": ["fish", "machli", "rohu", "katla", "salmon", "mackerel", "pomfret", "sardine", "tuna"] },
+        { "id": "shellfish", "label": "Shellfish (shrimp, crab, lobster)", "synonyms": ["shellfish", "shrimp", "prawn", "jhinga", "crab", "lobster"] },
+        { "id": "molluscs", "label": "Molluscs (squid, oyster, mussel)", "synonyms": ["mollusc", "squid", "oyster", "mussel", "clam"] },
+        { "id": "sesame", "label": "Sesame", "synonyms": ["sesame", "til", "tahini", "gingelly"] },
+        { "id": "mustard", "label": "Mustard", "synonyms": ["mustard", "sarson", "rai", "kasundi"] },
+        { "id": "celery", "label": "Celery", "synonyms": ["celery", "ajmod"] },
+        { "id": "lupin", "label": "Lupin", "synonyms": ["lupin", "lupine"] },
+        { "id": "sulphites", "label": "Sulphites", "synonyms": ["sulphite", "sulfite", "dried fruit", "raisin", "kishmish"] },
+        { "id": "coconut", "label": "Coconut", "synonyms": ["coconut", "nariyal", "copra"] },
+        { "id": "maize", "label": "Maize / Corn", "synonyms": ["maize", "corn", "makka", "makki", "bhutta", "cornflour"] },
+        { "id": "legumes", "label": "Chickpea & Other Legumes (lentil, pea)", "synonyms": ["chickpea", "chana", "besan", "lentil", "dal", "moong", "masoor", "toor", "urad", "rajma", "pea", "matar", "legume"] },
+        { "id": "buckwheat", "label": "Buckwheat", "synonyms": ["buckwheat", "kuttu"] },
+        { "id": "honey", "label": "Honey", "synonyms": ["honey", "shahad"] }
+      ]
+    },
+    {
+      "id": "fruit_veg",
+      "label": "Fruit & Vegetable Allergies",
+      "items": [
+        { "id": "banana", "label": "Banana", "synonyms": ["banana", "kela"] },
+        { "id": "kiwi", "label": "Kiwi", "synonyms": ["kiwi"] },
+        { "id": "citrus", "label": "Citrus (orange, lemon, mosambi)", "synonyms": ["citrus", "orange", "santra", "lemon", "nimbu", "mosambi", "lime", "grapefruit"] },
+        { "id": "strawberry", "label": "Strawberry", "synonyms": ["strawberry"] },
+        { "id": "mango", "label": "Mango", "synonyms": ["mango", "aam"] },
+        { "id": "apple", "label": "Apple", "synonyms": ["apple", "seb"] },
+        { "id": "pineapple", "label": "Pineapple", "synonyms": ["pineapple", "ananas"] },
+        { "id": "avocado", "label": "Avocado", "synonyms": ["avocado"] },
+        { "id": "melon", "label": "Melon (watermelon, muskmelon)", "synonyms": ["melon", "watermelon", "tarbooz", "muskmelon", "kharbooja"] },
+        { "id": "stone_fruits", "label": "Stone Fruits (peach, plum, cherry)", "synonyms": ["peach", "plum", "cherry", "apricot"] },
+        { "id": "tomato", "label": "Tomato", "synonyms": ["tomato", "tamatar"] },
+        { "id": "brinjal", "label": "Brinjal / Eggplant", "synonyms": ["brinjal", "eggplant", "baingan", "aubergine"] },
+        { "id": "potato", "label": "Potato", "synonyms": ["potato", "aloo"] },
+        { "id": "carrot", "label": "Carrot", "synonyms": ["carrot", "gajar"] }
+      ]
+    },
+    {
+      "id": "intolerances",
+      "label": "Intolerances",
+      "items": [
+        { "id": "lactose_intolerance", "label": "Lactose Intolerance", "synonyms": ["milk", "curd", "dahi", "paneer", "whey", "lassi", "buttermilk", "chaas", "yogurt", "lactose"] },
+        { "id": "gluten_sensitivity", "label": "Gluten Sensitivity / Coeliac", "synonyms": ["wheat", "atta", "maida", "suji", "rava", "daliya", "barley", "jau", "rye", "gluten", "roti", "bread"] },
+        { "id": "fructose_intolerance", "label": "Fructose Intolerance", "synonyms": ["honey", "apple", "mango", "watermelon", "pear", "fructose"] },
+        { "id": "histamine_intolerance", "label": "Histamine Intolerance", "synonyms": ["tomato", "brinjal", "spinach", "palak", "curd", "fermented", "fish", "citrus", "avocado"] }
+      ]
+    },
+    {
+      "id": "environmental_exercise",
+      "label": "Environmental & Exercise-Related",
+      "items": [
+        { "id": "pollen", "label": "Pollen / Hay Fever", "synonyms": ["pollen", "outdoor"] },
+        { "id": "dust_mite", "label": "Dust Mite", "synonyms": ["dust"] },
+        { "id": "mould", "label": "Mould", "synonyms": ["mould", "mold", "damp"] },
+        { "id": "latex", "label": "Latex", "synonyms": ["latex", "resistance band", "elastic band"] },
+        { "id": "cold_hives", "label": "Cold-Induced Hives", "synonyms": ["cold", "outdoor_cold", "swimming"] },
+        { "id": "exercise_asthma", "label": "Exercise-Induced Asthma", "synonyms": ["high_intensity", "vigorous", "running"] },
+        { "id": "heat_sensitivity", "label": "Heat Sensitivity", "synonyms": ["heat", "outdoor_hot"] },
+        { "id": "chlorine_sensitivity", "label": "Chlorine Sensitivity", "synonyms": ["chlorine", "swimming", "pool"] }
+      ]
+    }
+  ],
+  "crossReactivity": {
+    "latex": ["banana", "avocado", "kiwi"],
+    "peanut": ["tree_nuts"],
+    "tree_nuts": ["peanut"],
+    "milk": ["lactose_intolerance"],
+    "lactose_intolerance": ["milk"],
+    "wheat": ["gluten_sensitivity"],
+    "gluten_sensitivity": ["wheat"],
+    "pollen": ["apple", "carrot", "celery", "stone_fruits"]
+  }
+}

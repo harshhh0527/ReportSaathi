@@ -1,0 +1,116 @@
+{
+  "version": "1.0-draft",
+  "status": "draft: needs registered dietitian review",
+  "exercises": [
+    {
+      "id": "brisk_walk_indoor",
+      "name": "Brisk Indoor / Treadmill Walking",
+      "type": "Aerobic",
+      "duration": "20–30 minutes",
+      "frequency": "5 days a week",
+      "intensity": "moderate",
+      "outdoor": false,
+      "exposureTags": [],
+      "precautions": "Wear supportive shoes and start with a 5-minute slow warm-up."
+    },
+    {
+      "id": "outdoor_walk",
+      "name": "Morning Park / Outdoor Walking",
+      "type": "Aerobic",
+      "duration": "20–30 minutes",
+      "frequency": "5 days a week",
+      "intensity": "light",
+      "outdoor": true,
+      "exposureTags": ["pollen", "outdoor_cold", "outdoor_hot"],
+      "precautions": "Avoid peak midday heat; carry water."
+    },
+    {
+      "id": "stationary_cycling",
+      "name": "Stationary Cycling",
+      "type": "Aerobic",
+      "duration": "15–25 minutes",
+      "frequency": "3–5 days a week",
+      "intensity": "moderate",
+      "outdoor": false,
+      "exposureTags": [],
+      "precautions": "Keep resistance comfortable so you can still speak in short sentences."
+    },
+    {
+      "id": "gentle_yoga",
+      "name": "Gentle Yoga & Pranayama",
+      "type": "Mind-Body & Flexibility",
+      "duration": "20–30 minutes",
+      "frequency": "Daily or 5 days a week",
+      "intensity": "light",
+      "outdoor": false,
+      "exposureTags": [],
+      "precautions": "Move slowly; avoid holding your breath during poses."
+    },
+    {
+      "id": "stretching_mobility",
+      "name": "Guided Joint Mobility & Stretching",
+      "type": "Flexibility",
+      "duration": "10–15 minutes",
+      "frequency": "Daily",
+      "intensity": "light",
+      "outdoor": false,
+      "exposureTags": [],
+      "precautions": "Stretch to mild tension only, never sharp pain."
+    },
+    {
+      "id": "bodyweight_strength",
+      "name": "Light Bodyweight Strength (Wall Push-ups, Chair Squats)",
+      "type": "Strength",
+      "duration": "15–20 minutes",
+      "frequency": "2–3 days a week",
+      "intensity": "moderate",
+      "outdoor": false,
+      "exposureTags": [],
+      "precautions": "Use a sturdy chair or wall for balance; breathe steadily."
+    },
+    {
+      "id": "resistance_band",
+      "name": "Latex Resistance Band Toning",
+      "type": "Strength",
+      "duration": "15 minutes",
+      "frequency": "2–3 days a week",
+      "intensity": "moderate",
+      "outdoor": false,
+      "exposureTags": ["latex"],
+      "precautions": "Check band for tears before use."
+    },
+    {
+      "id": "swimming",
+      "name": "Pool Swimming / Water Walking",
+      "type": "Aerobic",
+      "duration": "20–30 minutes",
+      "frequency": "2–3 days a week",
+      "intensity": "moderate",
+      "outdoor": false,
+      "exposureTags": ["chlorine", "cold"],
+      "precautions": "Shower before and after; stay hydrated."
+    },
+    {
+      "id": "post_meal_stroll",
+      "name": "Gentle 10-Minute Post-Meal Stroll",
+      "type": "Light Activity",
+      "duration": "10–15 minutes",
+      "frequency": "After lunch and dinner",
+      "intensity": "light",
+      "outdoor": false,
+      "exposureTags": [],
+      "precautions": "Keep pace relaxed to aid digestion and post-meal blood sugar."
+    },
+    {
+      "id": "jogging_intervals",
+      "name": "Light Jogging Intervals",
+      "type": "Vigorous Aerobic",
+      "duration": "20 minutes",
+      "frequency": "3 days a week",
+      "intensity": "vigorous",
+      "outdoor": true,
+      "exposureTags": ["pollen", "high_intensity", "outdoor_cold", "outdoor_hot"],
+      "precautions": "Stop immediately if you feel breathless, dizzy, or chest tightness."
+    }
+  ]
+}
