@@ -298,6 +298,89 @@ async function searchOverpass3Km(lat: number, lng: number): Promise<NearbyDoctor
   }
 }
 
+async function geocodeWithAzureMaps(
+  address: string,
+  azureKey: string
+): Promise<{ lat: number; lng: number; displayName: string } | null> {
+  try {
+    const url = `https://atlas.microsoft.com/search/address/json?api-version=1.0&subscription-key=${encodeURIComponent(
+      azureKey
+    )}&query=${encodeURIComponent(address)}&limit=1`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      results?: {
+        position?: { lat: number; lon: number };
+        address?: { freeformAddress?: string };
+      }[];
+    };
+    const top = data.results?.[0];
+    if (!top?.position) return null;
+    return {
+      lat: top.position.lat,
+      lng: top.position.lon,
+      displayName: top.address?.freeformAddress || address,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function searchAzureMapsPoi(
+  query: string,
+  lat: number,
+  lng: number,
+  azureKey: string
+): Promise<NearbyDoctorPlace[]> {
+  try {
+    const url = `https://atlas.microsoft.com/search/poi/json?api-version=1.0&subscription-key=${encodeURIComponent(
+      azureKey
+    )}&query=${encodeURIComponent(query)}&lat=${lat}&lon=${lng}&radius=3000&limit=15`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      results?: {
+        id?: string;
+        poi?: { name?: string; phone?: string; categories?: string[] };
+        address?: { freeformAddress?: string };
+        position?: { lat: number; lon: number };
+        dist?: number;
+      }[];
+    };
+    const results: NearbyDoctorPlace[] = [];
+    for (const r of data.results || []) {
+      const name = r.poi?.name;
+      const pos = r.position;
+      if (!name || !pos) continue;
+      const distKm =
+        typeof r.dist === "number"
+          ? Math.round((r.dist / 1000) * 10) / 10
+          : haversineKm(lat, lng, pos.lat, pos.lon);
+      if (distKm > 3) continue;
+      const cats = (r.poi?.categories || []).join(" ").toLowerCase();
+      const type: NearbyDoctorPlace["type"] = cats.includes("hospital")
+        ? "Hospital"
+        : cats.includes("clinic")
+        ? "Clinic"
+        : "Doctor";
+      results.push({
+        id: `azure-${r.id || Math.random()}`,
+        name,
+        type,
+        address: r.address?.freeformAddress || "Nearby medical facility",
+        phone: r.poi?.phone || null,
+        distanceKm: distKm,
+        lat: pos.lat,
+        lng: pos.lon,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${pos.lat},${pos.lon}`,
+      });
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -315,9 +398,12 @@ export async function POST(req: NextRequest) {
     };
 
     let resolvedLocation = address?.trim() || "";
+    const azureKey = process.env.AZURE_MAPS_KEY?.trim();
 
     if ((typeof lat !== "number" || typeof lng !== "number") && resolvedLocation) {
-      const geo = await geocodeWorldwide(resolvedLocation);
+      const geo =
+        (azureKey ? await geocodeWithAzureMaps(resolvedLocation, azureKey) : null) ||
+        (await geocodeWorldwide(resolvedLocation));
       if (!geo) {
         return NextResponse.json(
           {
@@ -347,16 +433,27 @@ export async function POST(req: NextRequest) {
         )
       : IRRELEVANT_FACILITY_KEYWORDS;
 
-    // Query Overpass (true 3km spatial radius) + Photon worldwide in parallel
-    const [overpassPlaces, hospitals, clinics, medicals, specialtyPlaces] = await Promise.all([
-      searchOverpass3Km(lat, lng),
-      searchPhoton("hospital", lat, lng),
-      searchPhoton("clinic", lat, lng),
-      searchPhoton("medical", lat, lng),
-      searchPhoton(specialtyQuery, lat, lng),
-    ]);
+    // Query Azure Maps (if configured) + Overpass + Photon in parallel
+    const [azureSpec, azureHosp, overpassPlaces, hospitals, clinics, medicals, specialtyPlaces] =
+      await Promise.all([
+        azureKey ? searchAzureMapsPoi(specialtyQuery, lat, lng, azureKey) : Promise.resolve([]),
+        azureKey ? searchAzureMapsPoi("hospital clinic", lat, lng, azureKey) : Promise.resolve([]),
+        searchOverpass3Km(lat, lng),
+        searchPhoton("hospital", lat, lng),
+        searchPhoton("clinic", lat, lng),
+        searchPhoton("medical", lat, lng),
+        searchPhoton(specialtyQuery, lat, lng),
+      ]);
 
-    const combined = [...overpassPlaces, ...specialtyPlaces, ...hospitals, ...medicals, ...clinics];
+    const combined = [
+      ...azureSpec,
+      ...azureHosp,
+      ...overpassPlaces,
+      ...specialtyPlaces,
+      ...hospitals,
+      ...medicals,
+      ...clinics,
+    ];
     const specKeywords = SPECIALTY_KEYWORDS[specialty] || [];
 
     // Deduplicate by lowercase name, exclude unrelated specialties, and rank 3 tiers
