@@ -128,7 +128,7 @@ async function searchPhoton(
 ): Promise<NearbyDoctorPlace[]> {
   const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(
     query
-  )}&lat=${lat}&lon=${lng}&limit=15`;
+  )}&lat=${lat}&lon=${lng}&limit=30`;
   try {
     const res = await fetch(url, { headers: NOMINATIM_HEADERS });
     if (!res.ok) return [];
@@ -156,7 +156,7 @@ async function searchPhoton(
 
       const [pLng, pLat] = coords;
       const dist = haversineKm(lat, lng, pLat, pLng);
-      if (dist > 4) continue; // Keep within 4km of patient
+      if (dist > 8) continue; // Collect up to 8km for fallback
 
       const val = (props.osm_value || "").toLowerCase();
       const type: NearbyDoctorPlace["type"] = val.includes("hospital")
@@ -228,14 +228,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Query Photon worldwide in parallel for hospitals, clinics, and specialty centers
-    const [hospitals, clinics, specialtyPlaces] = await Promise.all([
+    // Query Photon worldwide in parallel for hospitals, clinics, medical centers, and specialty centers
+    const [hospitals, clinics, medicals, specialtyPlaces] = await Promise.all([
       searchPhoton("hospital", lat, lng),
       searchPhoton("clinic", lat, lng),
+      searchPhoton("medical", lat, lng),
       searchPhoton(specialty.split("/")[0].trim(), lat, lng),
     ]);
 
-    const combined = [...specialtyPlaces, ...hospitals, ...clinics];
+    const combined = [...specialtyPlaces, ...hospitals, ...medicals, ...clinics];
     const specKeywords = SPECIALTY_KEYWORDS[specialty] || [];
 
     // Deduplicate by lowercase name, exclude unrelated specialties (dental/eye/vet/labs), and rank 3 tiers
@@ -261,7 +262,10 @@ export async function POST(req: NextRequest) {
       return 3; // General clinic / doctor
     };
 
-    const sorted = unique
+    const within4km = unique.filter((p) => p.distanceKm <= 4);
+    const pool = within4km.length >= 4 ? within4km : unique;
+
+    const sorted = pool
       .sort((a, b) => {
         const tierDiff = getTier(a) - getTier(b);
         if (tierDiff !== 0) return tierDiff;
