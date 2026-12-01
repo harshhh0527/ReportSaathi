@@ -68,44 +68,42 @@ async function geocodeWorldwide(
   const globalMatch = await nominatimGeocode(trimmed);
   if (globalMatch) return globalMatch;
 
-  // 3. Try Photon geocoder for local neighborhoods/streets before falling back to city
-  try {
-    const photonRes = await fetch(
-      `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=1`,
-      { headers: NOMINATIM_HEADERS }
-    );
-    if (photonRes.ok) {
-      const pData = (await photonRes.json()) as {
-        features?: {
-          geometry?: { coordinates?: [number, number] };
-          properties?: { name?: string; city?: string; state?: string; country?: string };
-        }[];
-      };
-      const f = pData.features?.[0];
-      if (f?.geometry?.coordinates) {
-        const [lng, lat] = f.geometry.coordinates;
-        const props = f.properties || {};
-        const displayName = [props.name, props.city, props.state, props.country]
-          .filter(Boolean)
-          .join(", ");
-        return { lat, lng, displayName: displayName || trimmed };
-      }
-    }
-  } catch {
-    // Continue to city fallback
-  }
-
-  // 4. Fallback to city/region (last comma-separated part)
+  // 3. Try city-biased Photon geocoder for local neighborhoods/streets
   if (trimmed.includes(",")) {
     const parts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
     const cityPart = parts[parts.length - 1];
     if (cityPart) {
-      if (country) {
-        const cityBiased = await nominatimGeocode(cityPart, country);
-        if (cityBiased) return cityBiased;
+      const cityGeo = (country ? await nominatimGeocode(cityPart, country) : null) || (await nominatimGeocode(cityPart));
+      if (cityGeo) {
+        try {
+          const photonRes = await fetch(
+            `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&lat=${cityGeo.lat}&lon=${cityGeo.lng}&limit=1`,
+            { headers: NOMINATIM_HEADERS }
+          );
+          if (photonRes.ok) {
+            const pData = (await photonRes.json()) as {
+              features?: {
+                geometry?: { coordinates?: [number, number] };
+                properties?: { name?: string; city?: string; state?: string; country?: string };
+              }[];
+            };
+            const f = pData.features?.[0];
+            if (f?.geometry?.coordinates) {
+              const [lng, lat] = f.geometry.coordinates;
+              if (haversineKm(cityGeo.lat, cityGeo.lng, lat, lng) <= 25) {
+                const props = f.properties || {};
+                const displayName = [props.name, props.city, props.state, props.country]
+                  .filter(Boolean)
+                  .join(", ");
+                return { lat, lng, displayName: displayName || trimmed };
+              }
+            }
+          }
+        } catch {
+          // Fall back to cityGeo
+        }
+        return cityGeo;
       }
-      const cityGlobal = await nominatimGeocode(cityPart);
-      if (cityGlobal) return cityGlobal;
     }
   }
 
@@ -166,6 +164,7 @@ async function searchPhoton(
         properties?: {
           osm_id?: number;
           name?: string;
+          osm_key?: string;
           osm_value?: string;
           street?: string;
           city?: string;
@@ -186,7 +185,13 @@ async function searchPhoton(
       const dist = haversineKm(lat, lng, pLat, pLng);
       if (dist > 3) continue; // Strictly within 3km of patient
 
+      const key = (props.osm_key || "").toLowerCase();
       const val = (props.osm_value || "").toLowerCase();
+      const isMedical =
+        key === "healthcare" ||
+        ["hospital", "clinic", "doctors"].includes(val);
+      if (!isMedical) continue;
+
       const type: NearbyDoctorPlace["type"] = val.includes("hospital")
         ? "Hospital"
         : val.includes("clinic")
