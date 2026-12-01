@@ -37,6 +37,11 @@ const SPECIALTY_RULES: {
     secondary: "General Physician",
   },
   {
+    keywords: ["eye", "vision", "ophthalm", "retina", "glaucoma", "cataract", "oct", "iop", "fundus", "cornea"],
+    specialty: "Ophthalmologist",
+    secondary: "Optometrist / General Physician",
+  },
+  {
     keywords: ["urine", "pus cell", "culture", "uti"],
     specialty: "Urologist",
     secondary: "General Physician",

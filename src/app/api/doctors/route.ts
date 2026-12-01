@@ -92,6 +92,7 @@ const SPECIALTY_KEYWORDS: Record<string, string[]> = {
   Nephrologist: ["nephro", "kidney", "renal", "dialysis"],
   "Hepatologist / Gastroenterologist": ["gastro", "liver", "hepato", "digestive"],
   Urologist: ["urolog", "kidney", "stone"],
+  Ophthalmologist: ["eye", "ophthalm", "retina", "vision", "lasik", "netra"],
 };
 
 const IRRELEVANT_FACILITY_KEYWORDS = [
@@ -239,7 +240,14 @@ export async function POST(req: NextRequest) {
     const combined = [...specialtyPlaces, ...hospitals, ...medicals, ...clinics];
     const specKeywords = SPECIALTY_KEYWORDS[specialty] || [];
 
-    // Deduplicate by lowercase name, exclude unrelated specialties (dental/eye/vet/labs), and rank 3 tiers
+    const isEyeSpecialty = specialty.toLowerCase().includes("ophthalm");
+    const excludedKeywords = isEyeSpecialty
+      ? IRRELEVANT_FACILITY_KEYWORDS.filter(
+          (kw) => !["eye", "optical", "optician", "vision", "lasik"].includes(kw)
+        )
+      : IRRELEVANT_FACILITY_KEYWORDS;
+
+    // Deduplicate by lowercase name, exclude unrelated specialties, and rank 3 tiers
     const seen = new Set<string>();
     const unique = combined.filter((p) => {
       const lower = p.name.toLowerCase().trim();
@@ -247,7 +255,7 @@ export async function POST(req: NextRequest) {
       seen.add(lower);
 
       // Exclude unrelated specialty clinics & labs
-      if (IRRELEVANT_FACILITY_KEYWORDS.some((kw) => lower.includes(kw))) {
+      if (excludedKeywords.some((kw) => lower.includes(kw))) {
         return false;
       }
       return true;
