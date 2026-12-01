@@ -184,7 +184,7 @@ async function searchPhoton(
 
       const [pLng, pLat] = coords;
       const dist = haversineKm(lat, lng, pLat, pLng);
-      if (dist > 8) continue; // Collect up to 8km for fallback
+      if (dist > 3) continue; // Strictly within 3km of patient
 
       const val = (props.osm_value || "").toLowerCase();
       const type: NearbyDoctorPlace["type"] = val.includes("hospital")
@@ -207,6 +207,64 @@ async function searchPhoton(
         lat: pLat,
         lng: pLng,
         mapsUrl: `https://www.google.com/maps/search/?api=1&query=${pLat},${pLng}`,
+      });
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+async function searchOverpass3Km(lat: number, lng: number): Promise<NearbyDoctorPlace[]> {
+  const query = `[out:json][timeout:8];(node["amenity"~"doctors|clinic|hospital"](around:3000,${lat},${lng});way["amenity"~"doctors|clinic|hospital"](around:3000,${lat},${lng});node["healthcare"~"doctor|clinic|hospital|centre"](around:3000,${lat},${lng}););out center 30;`;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      elements?: {
+        id: number;
+        lat?: number;
+        lon?: number;
+        center?: { lat: number; lon: number };
+        tags?: Record<string, string>;
+      }[];
+    };
+    const results: NearbyDoctorPlace[] = [];
+    for (const el of data.elements || []) {
+      const elLat = el.lat ?? el.center?.lat;
+      const elLng = el.lon ?? el.center?.lon;
+      const tags = el.tags || {};
+      const name = tags.name || tags["name:en"];
+      if (!elLat || !elLng || !name) continue;
+      const dist = haversineKm(lat, lng, elLat, elLng);
+      if (dist > 3) continue;
+      const amenity = (tags.amenity || tags.healthcare || "").toLowerCase();
+      const type: NearbyDoctorPlace["type"] = amenity.includes("hospital")
+        ? "Hospital"
+        : amenity.includes("clinic")
+        ? "Clinic"
+        : "Doctor";
+      const addr = [tags["addr:street"], tags["addr:suburb"] || tags["addr:city"], tags["addr:postcode"]]
+        .filter(Boolean)
+        .join(", ");
+      results.push({
+        id: `osm-${el.id}`,
+        name,
+        type,
+        address: addr || "Nearby medical facility",
+        phone: tags.phone || tags["contact:phone"] || null,
+        distanceKm: dist,
+        lat: elLat,
+        lng: elLng,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${elLat},${elLng}`,
       });
     }
     return results;
@@ -264,15 +322,16 @@ export async function POST(req: NextRequest) {
         )
       : IRRELEVANT_FACILITY_KEYWORDS;
 
-    // Query Photon worldwide in parallel for hospitals, clinics, medical centers, and specialty centers
-    const [hospitals, clinics, medicals, specialtyPlaces] = await Promise.all([
+    // Query Overpass (true 3km spatial radius) + Photon worldwide in parallel
+    const [overpassPlaces, hospitals, clinics, medicals, specialtyPlaces] = await Promise.all([
+      searchOverpass3Km(lat, lng),
       searchPhoton("hospital", lat, lng),
       searchPhoton("clinic", lat, lng),
       searchPhoton("medical", lat, lng),
       searchPhoton(specialtyQuery, lat, lng),
     ]);
 
-    const combined = [...specialtyPlaces, ...hospitals, ...medicals, ...clinics];
+    const combined = [...overpassPlaces, ...specialtyPlaces, ...hospitals, ...medicals, ...clinics];
     const specKeywords = SPECIALTY_KEYWORDS[specialty] || [];
 
     // Deduplicate by lowercase name, exclude unrelated specialties, and rank 3 tiers
@@ -298,10 +357,7 @@ export async function POST(req: NextRequest) {
       return 3; // General clinic / doctor
     };
 
-    const within4km = unique.filter((p) => p.distanceKm <= 4);
-    const pool = within4km.length >= 4 ? within4km : unique;
-
-    const sorted = pool
+    const sorted = unique
       .sort((a, b) => {
         const tierDiff = getTier(a) - getTier(b);
         if (tierDiff !== 0) return tierDiff;
