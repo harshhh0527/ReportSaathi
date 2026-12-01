@@ -381,6 +381,95 @@ async function searchAzureMapsPoi(
   }
 }
 
+async function geocodeWithGeoapify(
+  address: string,
+  geoapifyKey: string
+): Promise<{ lat: number; lng: number; displayName: string } | null> {
+  try {
+    const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(
+      address
+    )}&limit=1&apiKey=${encodeURIComponent(geoapifyKey)}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      features?: {
+        geometry?: { coordinates?: [number, number] };
+        properties?: { formatted?: string };
+      }[];
+    };
+    const top = data.features?.[0];
+    if (!top?.geometry?.coordinates) return null;
+    const [lng, lat] = top.geometry.coordinates;
+    return {
+      lat,
+      lng,
+      displayName: top.properties?.formatted || address,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function searchGeoapifyHealthcare(
+  lat: number,
+  lng: number,
+  geoapifyKey: string
+): Promise<NearbyDoctorPlace[]> {
+  try {
+    const url = `https://api.geoapify.com/v2/places?categories=healthcare.hospital,healthcare.clinic_or_praxis&filter=circle:${lng},${lat},3000&bias=proximity:${lng},${lat}&limit=25&apiKey=${encodeURIComponent(
+      geoapifyKey
+    )}`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      features?: {
+        geometry?: { coordinates?: [number, number] };
+        properties?: {
+          place_id?: string;
+          name?: string;
+          categories?: string[];
+          formatted?: string;
+          address_line2?: string;
+          distance?: number;
+          contact?: { phone?: string };
+        };
+      }[];
+    };
+    const results: NearbyDoctorPlace[] = [];
+    for (const f of data.features || []) {
+      const props = f.properties || {};
+      const coords = f.geometry?.coordinates;
+      if (!props.name || !coords) continue;
+      const [pLng, pLat] = coords;
+      const distKm =
+        typeof props.distance === "number"
+          ? Math.round((props.distance / 1000) * 10) / 10
+          : haversineKm(lat, lng, pLat, pLng);
+      if (distKm > 3) continue;
+      const cats = (props.categories || []).join(" ").toLowerCase();
+      const type: NearbyDoctorPlace["type"] = cats.includes("hospital")
+        ? "Hospital"
+        : cats.includes("clinic")
+        ? "Clinic"
+        : "Doctor";
+      results.push({
+        id: `geoapify-${props.place_id || Math.random()}`,
+        name: props.name,
+        type,
+        address: props.address_line2 || props.formatted || "Nearby medical facility",
+        phone: props.contact?.phone || null,
+        distanceKm: distKm,
+        lat: pLat,
+        lng: pLng,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${pLat},${pLng}`,
+      });
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -399,9 +488,11 @@ export async function POST(req: NextRequest) {
 
     let resolvedLocation = address?.trim() || "";
     const azureKey = process.env.AZURE_MAPS_KEY?.trim();
+    const geoapifyKey = process.env.GEOAPIFY_API_KEY?.trim();
 
     if ((typeof lat !== "number" || typeof lng !== "number") && resolvedLocation) {
       const geo =
+        (geoapifyKey ? await geocodeWithGeoapify(resolvedLocation, geoapifyKey) : null) ||
         (azureKey ? await geocodeWithAzureMaps(resolvedLocation, azureKey) : null) ||
         (await geocodeWorldwide(resolvedLocation));
       if (!geo) {
@@ -433,9 +524,10 @@ export async function POST(req: NextRequest) {
         )
       : IRRELEVANT_FACILITY_KEYWORDS;
 
-    // Query Azure Maps (if configured) + Overpass + Photon in parallel
-    const [azureSpec, azureHosp, overpassPlaces, hospitals, clinics, medicals, specialtyPlaces] =
+    // Query Geoapify (if configured) + Azure Maps (if configured) + Overpass + Photon in parallel
+    const [geoapifyPlaces, azureSpec, azureHosp, overpassPlaces, hospitals, clinics, medicals, specialtyPlaces] =
       await Promise.all([
+        geoapifyKey ? searchGeoapifyHealthcare(lat, lng, geoapifyKey) : Promise.resolve([]),
         azureKey ? searchAzureMapsPoi(specialtyQuery, lat, lng, azureKey) : Promise.resolve([]),
         azureKey ? searchAzureMapsPoi("hospital clinic", lat, lng, azureKey) : Promise.resolve([]),
         searchOverpass3Km(lat, lng),
@@ -446,6 +538,7 @@ export async function POST(req: NextRequest) {
       ]);
 
     const combined = [
+      ...geoapifyPlaces,
       ...azureSpec,
       ...azureHosp,
       ...overpassPlaces,
