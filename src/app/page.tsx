@@ -35,6 +35,8 @@ import {
   MapPin,
   Navigation,
   Apple,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 export default function Home() {
@@ -56,6 +58,27 @@ export default function Home() {
   const [patientCoords, setPatientCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedAllergies, setSelectedAllergies] = useState<string[]>([]);
   const [customAllergies, setCustomAllergies] = useState<string[]>([]);
+  const [isDark, setIsDark] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("reportsaathi_theme");
+      const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      setIsDark(dark);
+      document.documentElement.classList.toggle("dark", dark);
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setIsDark((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        document.documentElement.classList.toggle("dark", next);
+        localStorage.setItem("reportsaathi_theme", next ? "dark" : "light");
+      }
+      return next;
+    });
+  }, []);
   const abortControllerRef = React.useRef<AbortController | null>(null);
 
   const currentLang = useMemo(
@@ -279,6 +302,15 @@ export default function Home() {
               onSelect={handleLanguageChange}
               disabled={stage === "extracting"}
             />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shadow-2xs transition-colors shrink-0"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+            </button>
           </div>
         </div>
       </header>
