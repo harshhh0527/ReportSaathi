@@ -94,6 +94,33 @@ const SPECIALTY_KEYWORDS: Record<string, string[]> = {
   Urologist: ["urolog", "kidney", "stone"],
 };
 
+const IRRELEVANT_FACILITY_KEYWORDS = [
+  "dental",
+  "dentist",
+  "orthodontic",
+  "implant",
+  "tooth",
+  "teeth",
+  "eye",
+  "optical",
+  "optician",
+  "vision",
+  "lasik",
+  "veterinary",
+  "vet ",
+  "pet ",
+  "animal",
+  "cosmetic",
+  "beauty",
+  "salon",
+  "hair",
+  "laboratory",
+  "diagnostic",
+  "pathology",
+  "scanning",
+  "x-ray",
+];
+
 async function searchPhoton(
   query: string,
   lat: number,
@@ -211,20 +238,33 @@ export async function POST(req: NextRequest) {
     const combined = [...specialtyPlaces, ...hospitals, ...clinics];
     const specKeywords = SPECIALTY_KEYWORDS[specialty] || [];
 
-    // Deduplicate by lowercase name and rank specialty-relevant + closest first
+    // Deduplicate by lowercase name, exclude unrelated specialties (dental/eye/vet/labs), and rank 3 tiers
     const seen = new Set<string>();
     const unique = combined.filter((p) => {
-      const key = p.name.toLowerCase().trim();
-      if (seen.has(key)) return false;
-      seen.add(key);
+      const lower = p.name.toLowerCase().trim();
+      if (seen.has(lower)) return false;
+      seen.add(lower);
+
+      // Exclude unrelated specialty clinics & labs
+      if (IRRELEVANT_FACILITY_KEYWORDS.some((kw) => lower.includes(kw))) {
+        return false;
+      }
       return true;
     });
 
+    const getTier = (p: NearbyDoctorPlace): number => {
+      const lower = p.name.toLowerCase();
+      if (specKeywords.some((kw) => lower.includes(kw))) return 1; // Direct specialty match
+      if (p.type === "Hospital" || lower.includes("hospital") || lower.includes("medical cent")) {
+        return 2; // Multi-specialty hospital / medical center
+      }
+      return 3; // General clinic / doctor
+    };
+
     const sorted = unique
       .sort((a, b) => {
-        const aMatch = specKeywords.some((kw) => a.name.toLowerCase().includes(kw)) ? 0 : 1;
-        const bMatch = specKeywords.some((kw) => b.name.toLowerCase().includes(kw)) ? 0 : 1;
-        if (aMatch !== bMatch) return aMatch - bMatch;
+        const tierDiff = getTier(a) - getTier(b);
+        if (tierDiff !== 0) return tierDiff;
         return a.distanceKm - b.distanceKm;
       })
       .slice(0, 12);
