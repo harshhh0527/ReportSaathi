@@ -35,6 +35,8 @@ export function AudioPlayer({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speakAbortRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef<boolean>(true);
 
   const currentLang = (
     languages as {
@@ -45,19 +47,36 @@ export function AudioPlayer({
     }[]
   ).find((l) => l.code === languageCode);
 
-  // Stop audio immediately when language or speech text changes
+  // Stop audio immediately when language or speech text changes, or on unmount
   const stopAllAudio = useCallback(() => {
+    if (speakAbortRef.current) {
+      speakAbortRef.current.abort();
+      speakAbortRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
+      audioRef.current.src = "";
+      audioRef.current = null;
     }
     if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
-    setIsPlaying(false);
-    setProgress(0);
-    setCurrentTime(0);
+    if (isMountedRef.current) {
+      setIsPlaying(false);
+      setProgress(0);
+      setCurrentTime(0);
+    }
   }, []);
+
+  // Ensure audio is always stopped when AudioPlayer unmounts (e.g. during translation loading)
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      stopAllAudio();
+    };
+  }, [stopAllAudio]);
 
   useEffect(() => {
     stopAllAudio();
@@ -155,6 +174,12 @@ export function AudioPlayer({
     }
 
     // Fetch from /api/speak
+    if (speakAbortRef.current) {
+      speakAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    speakAbortRef.current = controller;
+
     setIsLoading(true);
     setVoiceNotice(null);
 
@@ -162,16 +187,21 @@ export function AudioPlayer({
       const res = await fetch("/api/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           text: speechText,
           languageCode,
         }),
       });
 
+      if (controller.signal.aborted || !isMountedRef.current) return;
+
       const contentType = res.headers.get("content-type") || "";
 
       if (contentType.includes("audio/mpeg")) {
         const blob = await res.blob();
+        if (controller.signal.aborted || !isMountedRef.current) return;
+
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
 
@@ -180,6 +210,10 @@ export function AudioPlayer({
         audio.playbackRate = playbackSpeed;
 
         audio.onloadedmetadata = () => {
+          if (controller.signal.aborted || !isMountedRef.current || audioRef.current !== audio) {
+            audio.pause();
+            return;
+          }
           setDuration(audio.duration);
           setIsLoading(false);
           audio.play();
@@ -202,8 +236,13 @@ export function AudioPlayer({
         playWithBrowserSpeech(speechText);
       }
     } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return; // Intentionally aborted due to language switch or unmount
+      }
       console.warn("Speech API error, falling back to browser TTS:", err);
-      playWithBrowserSpeech(speechText);
+      if (isMountedRef.current) {
+        playWithBrowserSpeech(speechText);
+      }
     }
   };
 
