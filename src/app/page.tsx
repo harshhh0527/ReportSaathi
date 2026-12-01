@@ -572,6 +572,7 @@ export default function Home() {
                   <DoctorVisitTab
                     report={report}
                     guidance={guidance}
+                    country={country}
                     patientAddress={patientAddress}
                     onAddressChange={setPatientAddress}
                     patientCoords={patientCoords}

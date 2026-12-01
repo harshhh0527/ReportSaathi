@@ -25,17 +25,19 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }
 
-async function geocodeAddress(
-  address: string
+const NOMINATIM_HEADERS = {
+  "User-Agent": "ReportSaathi/1.0 (https://github.com/harshhh0527/ReportSaathi)",
+};
+
+async function nominatimGeocode(
+  query: string,
+  countryCode?: string
 ): Promise<{ lat: number; lng: number; displayName: string } | null> {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-    address
+  const ccParam = countryCode ? `&countrycodes=${encodeURIComponent(countryCode.toLowerCase())}` : "";
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1${ccParam}&q=${encodeURIComponent(
+    query
   )}`;
-  const res = await fetch(url, {
-    headers: {
-      "User-Agent": "ReportSaathi/1.0 (https://github.com/harshhh0527/ReportSaathi)",
-    },
-  });
+  const res = await fetch(url, { headers: NOMINATIM_HEADERS });
   if (!res.ok) return null;
   const data = (await res.json()) as { lat: string; lon: string; display_name: string }[];
   if (!data || data.length === 0) return null;
@@ -46,6 +48,118 @@ async function geocodeAddress(
   };
 }
 
+/**
+ * Worldwide geocoder: tries country-biased full address -> global full address -> city/region fallback.
+ */
+async function geocodeWorldwide(
+  address: string,
+  country?: string
+): Promise<{ lat: number; lng: number; displayName: string } | null> {
+  const trimmed = address.trim();
+  if (!trimmed) return null;
+
+  // 1. Try with selected country bias first
+  if (country) {
+    const biased = await nominatimGeocode(trimmed, country);
+    if (biased) return biased;
+  }
+
+  // 2. Try global search without country restriction
+  const globalMatch = await nominatimGeocode(trimmed);
+  if (globalMatch) return globalMatch;
+
+  // 3. Fallback to city/region (last comma-separated part)
+  if (trimmed.includes(",")) {
+    const parts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
+    const cityPart = parts[parts.length - 1];
+    if (cityPart) {
+      if (country) {
+        const cityBiased = await nominatimGeocode(cityPart, country);
+        if (cityBiased) return cityBiased;
+      }
+      const cityGlobal = await nominatimGeocode(cityPart);
+      if (cityGlobal) return cityGlobal;
+    }
+  }
+
+  return null;
+}
+
+const SPECIALTY_KEYWORDS: Record<string, string[]> = {
+  Cardiologist: ["cardio", "heart", "vascular", "escorts", "fortis"],
+  Endocrinologist: ["endocrin", "diabet", "thyroid", "hormone"],
+  Hematologist: ["hemato", "haemato", "blood", "oncology"],
+  Nephrologist: ["nephro", "kidney", "renal", "dialysis"],
+  "Hepatologist / Gastroenterologist": ["gastro", "liver", "hepato", "digestive"],
+  Urologist: ["urolog", "kidney", "stone"],
+};
+
+async function searchPhoton(
+  query: string,
+  lat: number,
+  lng: number
+): Promise<NearbyDoctorPlace[]> {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(
+    query
+  )}&lat=${lat}&lon=${lng}&limit=15`;
+  try {
+    const res = await fetch(url, { headers: NOMINATIM_HEADERS });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      features?: {
+        geometry?: { coordinates?: [number, number] };
+        properties?: {
+          osm_id?: number;
+          name?: string;
+          osm_value?: string;
+          street?: string;
+          city?: string;
+          state?: string;
+          country?: string;
+          postcode?: string;
+        };
+      }[];
+    };
+
+    const results: NearbyDoctorPlace[] = [];
+    for (const f of data.features || []) {
+      const coords = f.geometry?.coordinates;
+      const props = f.properties || {};
+      if (!coords || !props.name) continue;
+
+      const [pLng, pLat] = coords;
+      const dist = haversineKm(lat, lng, pLat, pLng);
+      if (dist > 35) continue; // Keep within 35km of patient
+
+      const val = (props.osm_value || "").toLowerCase();
+      const type: NearbyDoctorPlace["type"] = val.includes("hospital")
+        ? "Hospital"
+        : val.includes("clinic")
+        ? "Clinic"
+        : "Doctor";
+
+      const addr = [props.street, props.city, props.state, props.postcode, props.country]
+        .filter(Boolean)
+        .join(", ");
+
+      results.push({
+        id: `photon-${props.osm_id || Math.random()}`,
+        name: props.name,
+        type,
+        address: addr || "Nearby medical facility",
+        phone: null,
+        distanceKm: dist,
+        lat: pLat,
+        lng: pLng,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${pLat},${pLng}`,
+      });
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -54,19 +168,24 @@ export async function POST(req: NextRequest) {
       lng?: number;
       address?: string;
       specialty?: string;
+      country?: string;
     };
-    const { address, specialty = "Doctor" } = body as {
+    const { address, specialty = "Doctor", country } = body as {
       address?: string;
       specialty?: string;
+      country?: string;
     };
 
     let resolvedLocation = address?.trim() || "";
 
     if ((typeof lat !== "number" || typeof lng !== "number") && resolvedLocation) {
-      const geo = await geocodeAddress(resolvedLocation);
+      const geo = await geocodeWorldwide(resolvedLocation, country);
       if (!geo) {
         return NextResponse.json(
-          { error: "LOCATION_NOT_FOUND", message: "Could not find that address or city. Please try a nearby city or pincode." },
+          {
+            error: "LOCATION_NOT_FOUND",
+            message: "Could not find that address or city. Please try a nearby city or postal code.",
+          },
           { status: 404 }
         );
       }
@@ -82,80 +201,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Query OpenStreetMap Overpass API for real nearby doctors, clinics, and hospitals within 8km
-    const radiusMeters = 8000;
-    const overpassQuery = `
-      [out:json][timeout:15];
-      (
-        node["amenity"~"doctors|clinic|hospital"](around:${radiusMeters},${lat},${lng});
-        way["amenity"~"doctors|clinic|hospital"](around:${radiusMeters},${lat},${lng});
-        node["healthcare"~"doctor|clinic|hospital"](around:${radiusMeters},${lat},${lng});
-      );
-      out center 25;
-    `;
+    // Query Photon worldwide in parallel for hospitals, clinics, and specialty centers
+    const [hospitals, clinics, specialtyPlaces] = await Promise.all([
+      searchPhoton("hospital", lat, lng),
+      searchPhoton("clinic", lat, lng),
+      searchPhoton(specialty.split("/")[0].trim(), lat, lng),
+    ]);
 
-    const overpassRes = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: `data=${encodeURIComponent(overpassQuery)}`,
+    const combined = [...specialtyPlaces, ...hospitals, ...clinics];
+    const specKeywords = SPECIALTY_KEYWORDS[specialty] || [];
+
+    // Deduplicate by lowercase name and rank specialty-relevant + closest first
+    const seen = new Set<string>();
+    const unique = combined.filter((p) => {
+      const key = p.name.toLowerCase().trim();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
 
-    const places: NearbyDoctorPlace[] = [];
-
-    if (overpassRes.ok) {
-      const overpassData = (await overpassRes.json()) as {
-        elements?: {
-          id: number;
-          lat?: number;
-          lon?: number;
-          center?: { lat: number; lon: number };
-          tags?: Record<string, string>;
-        }[];
-      };
-
-      for (const el of overpassData.elements || []) {
-        const elLat = el.lat ?? el.center?.lat;
-        const elLng = el.lon ?? el.center?.lon;
-        const tags = el.tags || {};
-        const name = tags.name || tags["name:en"];
-        if (!elLat || !elLng || !name) continue;
-
-        const amenity = tags.amenity || tags.healthcare || "";
-        const type: NearbyDoctorPlace["type"] = amenity.includes("hospital")
-          ? "Hospital"
-          : amenity.includes("clinic")
-          ? "Clinic"
-          : "Doctor";
-
-        const addrParts = [
-          tags["addr:street"],
-          tags["addr:suburb"] || tags["addr:city"],
-          tags["addr:postcode"],
-        ].filter(Boolean);
-
-        places.push({
-          id: String(el.id),
-          name,
-          type,
-          address: addrParts.join(", ") || "Nearby medical facility",
-          phone: tags.phone || tags["contact:phone"] || null,
-          distanceKm: haversineKm(lat, lng, elLat, elLng),
-          lat: elLat,
-          lng: elLng,
-          mapsUrl: `https://www.google.com/maps/search/?api=1&query=${elLat},${elLng}`,
-        });
-      }
-    }
-
-    // Sort by distance ascending and deduplicate by name
-    const seen = new Set<string>();
-    const sorted = places
-      .sort((a, b) => a.distanceKm - b.distanceKm)
-      .filter((p) => {
-        const key = p.name.toLowerCase();
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
+    const sorted = unique
+      .sort((a, b) => {
+        const aMatch = specKeywords.some((kw) => a.name.toLowerCase().includes(kw)) ? 0 : 1;
+        const bMatch = specKeywords.some((kw) => b.name.toLowerCase().includes(kw)) ? 0 : 1;
+        if (aMatch !== bMatch) return aMatch - bMatch;
+        return a.distanceKm - b.distanceKm;
       })
       .slice(0, 12);
 

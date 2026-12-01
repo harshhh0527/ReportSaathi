@@ -18,6 +18,7 @@ import {
 interface DoctorVisitTabProps {
   report: ExtractedReport;
   guidance: GuidanceResult;
+  country: string;
   patientAddress: string;
   onAddressChange: (addr: string) => void;
   patientCoords: { lat: number; lng: number } | null;
@@ -27,6 +28,7 @@ interface DoctorVisitTabProps {
 export function DoctorVisitTab({
   report,
   guidance,
+  country,
   patientAddress,
   onAddressChange,
   patientCoords,
@@ -63,6 +65,7 @@ export function DoctorVisitTab({
             lng: targetCoords?.lng,
             address: targetAddr || undefined,
             specialty: recommendation.primarySpecialty,
+            country,
           }),
         });
 
