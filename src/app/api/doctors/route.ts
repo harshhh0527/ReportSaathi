@@ -129,7 +129,7 @@ async function searchPhoton(
 
       const [pLng, pLat] = coords;
       const dist = haversineKm(lat, lng, pLat, pLng);
-      if (dist > 35) continue; // Keep within 35km of patient
+      if (dist > 4) continue; // Keep within 4km of patient
 
       const val = (props.osm_value || "").toLowerCase();
       const type: NearbyDoctorPlace["type"] = val.includes("hospital")
