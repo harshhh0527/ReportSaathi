@@ -62,6 +62,22 @@
       "statuses": ["HIGH", "ABNORMAL"],
       "emphasiseTags": ["antioxidant", "omega3", "high_fiber", "hydration"],
       "limitTags": ["refined_sugar", "fried", "saturated_fat"]
+    },
+    {
+      "id": "eye_vision",
+      "focusArea": "Eye & Vision Wellness",
+      "keywords": ["eye", "vision", "ophthalm", "retina", "glaucoma", "cataract", "oct", "iop", "fundus", "cornea"],
+      "statuses": ["HIGH", "LOW", "ABNORMAL"],
+      "emphasiseTags": ["antioxidant", "vitamin_c", "omega3", "hydration", "high_fiber"],
+      "limitTags": ["refined_sugar", "high_sugar", "fried"]
+    },
+    {
+      "id": "thyroid",
+      "focusArea": "Thyroid Balance",
+      "keywords": ["tsh", "t3", "t4", "thyroid"],
+      "statuses": ["HIGH", "LOW", "ABNORMAL"],
+      "emphasiseTags": ["whole_grain", "lean_protein", "high_fiber", "hydration"],
+      "limitTags": ["refined_sugar", "fried"]
     }
   ]
 }

@@ -68,7 +68,34 @@ async function geocodeWorldwide(
   const globalMatch = await nominatimGeocode(trimmed);
   if (globalMatch) return globalMatch;
 
-  // 3. Fallback to city/region (last comma-separated part)
+  // 3. Try Photon geocoder for local neighborhoods/streets before falling back to city
+  try {
+    const photonRes = await fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=1`,
+      { headers: NOMINATIM_HEADERS }
+    );
+    if (photonRes.ok) {
+      const pData = (await photonRes.json()) as {
+        features?: {
+          geometry?: { coordinates?: [number, number] };
+          properties?: { name?: string; city?: string; state?: string; country?: string };
+        }[];
+      };
+      const f = pData.features?.[0];
+      if (f?.geometry?.coordinates) {
+        const [lng, lat] = f.geometry.coordinates;
+        const props = f.properties || {};
+        const displayName = [props.name, props.city, props.state, props.country]
+          .filter(Boolean)
+          .join(", ");
+        return { lat, lng, displayName: displayName || trimmed };
+      }
+    }
+  } catch {
+    // Continue to city fallback
+  }
+
+  // 4. Fallback to city/region (last comma-separated part)
   if (trimmed.includes(",")) {
     const parts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
     const cityPart = parts[parts.length - 1];
@@ -229,23 +256,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Query Photon worldwide in parallel for hospitals, clinics, medical centers, and specialty centers
-    const [hospitals, clinics, medicals, specialtyPlaces] = await Promise.all([
-      searchPhoton("hospital", lat, lng),
-      searchPhoton("clinic", lat, lng),
-      searchPhoton("medical", lat, lng),
-      searchPhoton(specialty.split("/")[0].trim(), lat, lng),
-    ]);
-
-    const combined = [...specialtyPlaces, ...hospitals, ...medicals, ...clinics];
-    const specKeywords = SPECIALTY_KEYWORDS[specialty] || [];
-
     const isEyeSpecialty = specialty.toLowerCase().includes("ophthalm");
+    const specialtyQuery = isEyeSpecialty ? "eye" : specialty.split("/")[0].trim();
     const excludedKeywords = isEyeSpecialty
       ? IRRELEVANT_FACILITY_KEYWORDS.filter(
           (kw) => !["eye", "optical", "optician", "vision", "lasik"].includes(kw)
         )
       : IRRELEVANT_FACILITY_KEYWORDS;
+
+    // Query Photon worldwide in parallel for hospitals, clinics, medical centers, and specialty centers
+    const [hospitals, clinics, medicals, specialtyPlaces] = await Promise.all([
+      searchPhoton("hospital", lat, lng),
+      searchPhoton("clinic", lat, lng),
+      searchPhoton("medical", lat, lng),
+      searchPhoton(specialtyQuery, lat, lng),
+    ]);
+
+    const combined = [...specialtyPlaces, ...hospitals, ...medicals, ...clinics];
+    const specKeywords = SPECIALTY_KEYWORDS[specialty] || [];
 
     // Deduplicate by lowercase name, exclude unrelated specialties, and rank 3 tiers
     const seen = new Set<string>();
