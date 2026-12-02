@@ -113,6 +113,14 @@ export const SummaryResponseSchema = z.object({
       disclaimer: z.string().optional().default(
         "This app explains your report. It does not diagnose. A doctor must confirm."
       ),
+      tabTriggers: z.string().optional().default("Triggers & What to Do"),
+      tabDoctor: z.string().optional().default("Questions for Doctor"),
+      tabTable: z.string().optional().default("Complete Lab Table"),
+      tabDoctorVisit: z.string().optional().default("Doctor Visit"),
+      tabWellbeing: z.string().optional().default("Diet & Wellbeing"),
+      wellbeingTitle: z.string().optional().default("Your Diet & Wellbeing Plan"),
+      allergyTitle: z.string().optional().default("If you have any allergy, please select"),
+      recommendedSpecialistTitle: z.string().optional().default("Recommended Specialist"),
     })
     .optional()
     .default({
@@ -122,6 +130,14 @@ export const SummaryResponseSchema = z.object({
       doctorQuestionsTitle: "Questions for your doctor",
       disclaimer:
         "This app explains your report. It does not diagnose. A doctor must confirm.",
+      tabTriggers: "Triggers & What to Do",
+      tabDoctor: "Questions for Doctor",
+      tabTable: "Complete Lab Table",
+      tabDoctorVisit: "Doctor Visit",
+      tabWellbeing: "Diet & Wellbeing",
+      wellbeingTitle: "Your Diet & Wellbeing Plan",
+      allergyTitle: "If you have any allergy, please select",
+      recommendedSpecialistTitle: "Recommended Specialist",
     }),
 });
 

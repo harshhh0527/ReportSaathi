@@ -132,6 +132,14 @@ export interface SummaryResponse {
     summaryTitle: string;
     doctorQuestionsTitle: string;
     disclaimer: string;
+    tabTriggers?: string;
+    tabDoctor?: string;
+    tabTable?: string;
+    tabDoctorVisit?: string;
+    tabWellbeing?: string;
+    wellbeingTitle?: string;
+    allergyTitle?: string;
+    recommendedSpecialistTitle?: string;
   };
   languageCode: string;
 }

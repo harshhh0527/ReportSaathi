@@ -84,7 +84,11 @@ Return ONLY valid JSON:
               "unassessedTitle": string, "footer": string },
   "summary": string, "doctor_questions": string[], "lifestyle_tips": string[],
   "ui_labels": { "play": string, "pause": string, "summaryTitle": string,
-                 "doctorQuestionsTitle": string, "disclaimer": string } }
+                 "doctorQuestionsTitle": string, "disclaimer": string,
+                 "tabTriggers": string, "tabDoctor": string, "tabTable": string,
+                 "tabDoctorVisit": string, "tabWellbeing": string,
+                 "wellbeingTitle": string, "allergyTitle": string,
+                 "recommendedSpecialistTitle": string } }
 
 Rules for banner (translation only):
 A. Translate bannerTemplate faithfully. Do NOT add, remove, soften or

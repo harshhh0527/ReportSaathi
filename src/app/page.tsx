@@ -495,7 +495,10 @@ export default function Home() {
                     }`}
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>Triggers & What to Do ({guidance.triggers.length})</span>
+                  <span>
+                    {summaryResponse?.ui_labels?.tabTriggers || "Triggers & What to Do"}
+                    {!languageCode.startsWith("en") && summaryResponse?.ui_labels?.tabTriggers && summaryResponse.ui_labels.tabTriggers !== "Triggers & What to Do" ? " (Triggers)" : ""} ({guidance.triggers.length})
+                  </span>
                 </button>
 
                 <button
@@ -508,7 +511,7 @@ export default function Home() {
                 >
                   <HelpCircle className="w-3.5 h-3.5" />
                   <span>
-                    Questions for Doctor ({summaryResponse?.doctor_questions?.length || 0})
+                    {summaryResponse?.ui_labels?.tabDoctor || "Questions for Doctor"} ({summaryResponse?.doctor_questions?.length || 0})
                   </span>
                 </button>
 
@@ -521,7 +524,9 @@ export default function Home() {
                     }`}
                 >
                   <TableProperties className="w-3.5 h-3.5" />
-                  <span>Complete Lab Table ({report.tests.length})</span>
+                  <span>
+                    {summaryResponse?.ui_labels?.tabTable || "Complete Lab Table"} ({report.tests.length})
+                  </span>
                 </button>
 
                 <button
@@ -533,7 +538,7 @@ export default function Home() {
                     }`}
                 >
                   <Stethoscope className="w-3.5 h-3.5" />
-                  <span>Doctor Visit</span>
+                  <span>{summaryResponse?.ui_labels?.tabDoctorVisit || "Doctor Visit"}</span>
                 </button>
 
                 <button
@@ -545,7 +550,9 @@ export default function Home() {
                     }`}
                 >
                   <Apple className="w-3.5 h-3.5" />
-                  <span>Diet & Wellbeing ({guidance.triggers.length})</span>
+                  <span>
+                    {summaryResponse?.ui_labels?.tabWellbeing || "Diet & Wellbeing"} ({guidance.triggers.length})
+                  </span>
                 </button>
               </div>
 

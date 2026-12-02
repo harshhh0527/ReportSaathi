@@ -137,7 +137,7 @@ export function GuidanceBanner({
                   Level {level} • {guidance.levelName.replace(/_/g, " ")}
                 </span>
                 <span className="text-xs font-semibold opacity-90">
-                  Doctor visit: <strong className="underline underline-offset-2">{doctorVisit}</strong>
+                  Doctor visit: <strong className="font-bold">{doctorVisit}</strong>
                 </span>
               </div>
               <h2 className="text-base sm:text-lg font-bold tracking-tight mt-0.5">
