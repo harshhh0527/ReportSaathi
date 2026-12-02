@@ -493,13 +493,16 @@ export function DietWellbeingTab({
         </>
       )}
 
-      {/* 6. Fixed Medicine & Wellness Footer Notes */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-3.5 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
-        <p>
-          If you take regular medicines (for example blood thinners), check with your doctor before big diet changes.
+      {/* 6. Fixed Medicine, Healthcare Camp & Wellness Footer Notes */}
+      <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 text-[11px] text-slate-600 dark:text-slate-300 space-y-1.5">
+        <p className="font-semibold text-amber-900 dark:text-amber-200">
+          Suggestion Disclaimer (For Patients & Healthcare Camps):
         </p>
         <p>
-          General wellness suggestions based only on your uploaded report. Not medical advice and not a substitute for a doctor or dietitian. Always check food labels. Allergy filtering depends on what you select.
+          These diet, allergy-filtered, and exercise suggestions are for general informational guidance only and are not a medical prescription. If you are at a healthcare camp, please confirm all food and care decisions with the camp doctor, dietitian, or person in charge.
+        </p>
+        <p>
+          If you take regular medicines (for example blood thinners), check with your doctor before big diet changes. Always check food labels—allergy filtering depends on what you select.
         </p>
       </div>
     </div>
