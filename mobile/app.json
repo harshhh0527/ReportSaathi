@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "VitalSpeak",
+    "slug": "vitalspeak",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vitalspeak.app"
+    },
+    "android": {
+      "package": "com.vitalspeak.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0284c7"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow VitalSpeak to access your lab report photos.",
+          "cameraPermission": "Allow VitalSpeak to take a photo of your lab report."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow VitalSpeak to find nearby specialists and hospitals within 3 km."
+        }
+      ]
+    ]
+  }
+}
