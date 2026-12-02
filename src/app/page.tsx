@@ -3,10 +3,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type {
   ExtractedReport,
+  ExtractedTest,
   GuidanceResult,
   SummaryResponse,
   AppStage,
 } from "@/lib/types";
+import { computeGuidance } from "@/lib/guidance";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { CountrySelect } from "@/components/CountrySelect";
 import { UploadZone } from "@/components/UploadZone";
@@ -58,6 +60,8 @@ export default function Home() {
   const [patientCoords, setPatientCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedAllergies, setSelectedAllergies] = useState<string[]>([]);
   const [customAllergies, setCustomAllergies] = useState<string[]>([]);
+  const [uploadedFileUrl, setUploadedFileUrl] = useState<string | null>(null);
+  const [uploadedFileType, setUploadedFileType] = useState<string>("");
   const [isDark, setIsDark] = useState<boolean>(true);
 
   useEffect(() => {
@@ -151,6 +155,12 @@ export default function Home() {
     setStage("extracting");
     setStepperStep("reading");
 
+    if (typeof window !== "undefined") {
+      if (uploadedFileUrl) URL.revokeObjectURL(uploadedFileUrl);
+      setUploadedFileUrl(URL.createObjectURL(file));
+      setUploadedFileType(file.type);
+    }
+
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -208,6 +218,11 @@ export default function Home() {
     setIsTranslating(false);
     setSelectedAllergies([]);
     setCustomAllergies([]);
+    if (uploadedFileUrl) {
+      URL.revokeObjectURL(uploadedFileUrl);
+    }
+    setUploadedFileUrl(null);
+    setUploadedFileType("");
   }, []);
 
   // Listen to browser native Back button (popstate) to return smoothly to upload screen
@@ -221,6 +236,20 @@ export default function Home() {
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, [stage, handleClear]);
+
+  // Mid-session inline edit of extracted lab value/range
+  const handleUpdateTest = useCallback(
+    (testIndex: number, updatedTest: ExtractedTest) => {
+      if (!report) return;
+      const nextTests = [...report.tests];
+      nextTests[testIndex] = updatedTest;
+      const nextReport: ExtractedReport = { ...report, tests: nextTests };
+      const nextGuidance = computeGuidance(nextReport);
+      setReport(nextReport);
+      setGuidance(nextGuidance);
+    },
+    [report]
+  );
 
   // Mid-session language switch without re-uploading (memoized to prevent render loops)
   const handleLanguageChange = useCallback(
@@ -580,7 +609,12 @@ export default function Home() {
               {/* Tab 3: Complete Structured Lab Results Table */}
               {activeTab === "table" && (
                 <div className="animate-in fade-in duration-200">
-                  <ResultsTable report={report} />
+                  <ResultsTable
+                    report={report}
+                    uploadedFileUrl={uploadedFileUrl}
+                    uploadedFileType={uploadedFileType}
+                    onUpdateTest={handleUpdateTest}
+                  />
                 </div>
               )}
 

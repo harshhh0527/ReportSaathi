@@ -1,11 +1,26 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import type { ExtractedReport, ExtractedTest, TestStatus } from "@/lib/types";
-import { CheckCircle2, AlertTriangle, ArrowDown, ArrowUp, HelpCircle } from "lucide-react";
+import { computeTestStatus } from "@/lib/flags";
+import {
+  CheckCircle2,
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  HelpCircle,
+  Eye,
+  EyeOff,
+  Pencil,
+  Check,
+  X,
+} from "lucide-react";
 
 interface ResultsTableProps {
   report: ExtractedReport;
+  uploadedFileUrl?: string | null;
+  uploadedFileType?: string;
+  onUpdateTest?: (testIndex: number, updatedTest: ExtractedTest) => void;
 }
 
 function StatusBadge({ status }: { status: TestStatus }) {
@@ -56,18 +71,52 @@ function StatusBadge({ status }: { status: TestStatus }) {
   }
 }
 
-export function ResultsTable({ report }: ResultsTableProps) {
-  // Group tests by panel or category
-  const groupedPanels = useMemo(() => {
-    const map = new Map<string, ExtractedTest[]>();
+export function ResultsTable({
+  report,
+  uploadedFileUrl,
+  uploadedFileType,
+  onUpdateTest,
+}: ResultsTableProps) {
+  const [showPreview, setShowPreview] = useState(false);
+  const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  const [editValue, setEditValue] = useState<string>("");
+  const [editLow, setEditLow] = useState<string>("");
+  const [editHigh, setEditHigh] = useState<string>("");
 
-    for (const test of report.tests) {
+  const startEdit = (globalIdx: number, t: ExtractedTest) => {
+    setEditingIdx(globalIdx);
+    setEditValue(t.value !== null ? String(t.value) : "");
+    setEditLow(t.ref_low !== null ? String(t.ref_low) : "");
+    setEditHigh(t.ref_high !== null ? String(t.ref_high) : "");
+  };
+
+  const saveEdit = (globalIdx: number, t: ExtractedTest) => {
+    if (!onUpdateTest) return;
+    const nextVal = editValue.trim() === "" ? null : Number(editValue);
+    const nextLow = editLow.trim() === "" ? null : Number(editLow);
+    const nextHigh = editHigh.trim() === "" ? null : Number(editHigh);
+    const updated: ExtractedTest = {
+      ...t,
+      value: Number.isNaN(nextVal) ? t.value : nextVal,
+      ref_low: Number.isNaN(nextLow) ? t.ref_low : nextLow,
+      ref_high: Number.isNaN(nextHigh) ? t.ref_high : nextHigh,
+    };
+    updated.status = computeTestStatus(updated);
+    onUpdateTest(globalIdx, updated);
+    setEditingIdx(null);
+  };
+
+  // Group tests by panel or category, preserving global index
+  const groupedPanels = useMemo(() => {
+    const map = new Map<string, { test: ExtractedTest; globalIdx: number }[]>();
+
+    report.tests.forEach((test, globalIdx) => {
       const panel = test.panel || report.report_category || "Other tests";
       if (!map.has(panel)) {
         map.set(panel, []);
       }
-      map.get(panel)!.push(test);
-    }
+      map.get(panel)!.push({ test, globalIdx });
+    });
 
     return Array.from(map.entries());
   }, [report.tests, report.report_category]);
@@ -104,7 +153,41 @@ export function ResultsTable({ report }: ResultsTableProps) {
             {report.tests.length} tests {report.rows_seen > 0 ? `(${report.rows_seen} rows seen)` : ""}
           </span>
         </div>
+        {uploadedFileUrl && (
+          <button
+            type="button"
+            onClick={() => setShowPreview((p) => !p)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 font-semibold hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors"
+          >
+            {showPreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showPreview ? "Hide Original Report" : "View Original Report"}</span>
+          </button>
+        )}
       </div>
+
+      <div className={showPreview && uploadedFileUrl ? "grid grid-cols-1 lg:grid-cols-2 gap-4 items-start" : ""}>
+        {showPreview && uploadedFileUrl && (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2 lg:sticky lg:top-20">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Original Uploaded Report
+            </div>
+            {uploadedFileType === "application/pdf" ? (
+              <iframe
+                src={uploadedFileUrl}
+                title="Original Report PDF"
+                className="w-full h-[520px] rounded-lg border border-slate-200 dark:border-slate-800"
+              />
+            ) : (
+              <img
+                src={uploadedFileUrl}
+                alt="Original Uploaded Lab Report"
+                className="w-full max-h-[600px] object-contain rounded-lg border border-slate-200 dark:border-slate-800"
+              />
+            )}
+          </div>
+        )}
+
+        <div className="space-y-6">
 
       {/* Structured Lab Tests Groups */}
       {groupedPanels.map(([panelName, tests]) => (
@@ -131,32 +214,100 @@ export function ResultsTable({ report }: ResultsTableProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {tests.map((t, idx) => (
+                {tests.map(({ test: t, globalIdx }) => {
+                  const isEditing = editingIdx === globalIdx;
+                  return (
                   <tr
-                    key={`${t.name}-${idx}`}
+                    key={`${t.name}-${globalIdx}`}
                     className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
                   >
                     <td className="py-2.5 px-4 font-medium text-slate-900 dark:text-white">
                       {t.name}
                     </td>
                     <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
-                      {t.value !== null
-                        ? t.value
-                        : t.result_text || (t.unreadable ? "—" : "—")}
+                      {isEditing ? (
+                        <input
+                          type="number"
+                          step="any"
+                          value={editValue}
+                          onChange={(e) => setEditValue(e.target.value)}
+                          className="w-20 px-2 py-1 rounded border border-sky-400 bg-white dark:bg-slate-800 text-xs"
+                        />
+                      ) : t.value !== null ? (
+                        t.value
+                      ) : (
+                        t.result_text || "—"
+                      )}
                     </td>
                     <td className="py-2.5 px-4 text-slate-500">
                       {t.unit || "—"}
                     </td>
                     <td className="py-2.5 px-4 text-slate-500">
-                      {t.ref_low !== null && t.ref_high !== null
-                        ? `${t.ref_low} – ${t.ref_high}`
-                        : t.ref_text || "—"}
+                      {isEditing ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            step="any"
+                            value={editLow}
+                            onChange={(e) => setEditLow(e.target.value)}
+                            placeholder="Low"
+                            className="w-16 px-1.5 py-1 rounded border border-sky-400 bg-white dark:bg-slate-800 text-xs"
+                          />
+                          <span>–</span>
+                          <input
+                            type="number"
+                            step="any"
+                            value={editHigh}
+                            onChange={(e) => setEditHigh(e.target.value)}
+                            placeholder="High"
+                            className="w-16 px-1.5 py-1 rounded border border-sky-400 bg-white dark:bg-slate-800 text-xs"
+                          />
+                        </div>
+                      ) : t.ref_low !== null && t.ref_high !== null ? (
+                        `${t.ref_low} – ${t.ref_high}`
+                      ) : (
+                        t.ref_text || "—"
+                      )}
                     </td>
                     <td className="py-2.5 px-4 text-right">
-                      <StatusBadge status={t.status} />
+                      <div className="inline-flex items-center gap-2">
+                        <StatusBadge status={t.status} />
+                        {onUpdateTest && t.result_type === "NUMERIC_RANGE" && (
+                          isEditing ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => saveEdit(globalIdx, t)}
+                                title="Save"
+                                className="p-1 text-emerald-600 hover:bg-emerald-50 rounded"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingIdx(null)}
+                                title="Cancel"
+                                className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => startEdit(globalIdx, t)}
+                              title="Edit value or range"
+                              className="p-1 text-slate-400 hover:text-sky-600 rounded"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )
+                        )}
+                      </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -260,6 +411,8 @@ export function ResultsTable({ report }: ResultsTableProps) {
           ))}
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
