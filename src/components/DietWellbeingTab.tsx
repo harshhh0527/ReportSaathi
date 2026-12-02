@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 
 interface WellbeingResponse extends WellbeingPlanBase {
+  localizedFoods?: Record<string, { name: string; why: string }>;
+  localizedLabels?: Record<string, string>;
   sampleDay: Record<string, string> | null;
   wellbeingHabits: string[];
   languageCode: string;
@@ -270,28 +272,41 @@ export function DietWellbeingTab({
                       className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3"
                     >
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                        {label}
+                        {plan.localizedLabels?.[key] && !languageCode.startsWith("en")
+                          ? `${plan.localizedLabels[key]} (${label})`
+                          : label}
                       </h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {eatMore.length > 0 && (
                           <div className="space-y-2">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                              Eat More
+                              {plan.localizedLabels?.eatMore && !languageCode.startsWith("en")
+                                ? `${plan.localizedLabels.eatMore} (Eat More)`
+                                : "Eat More"}
                             </span>
                             <div className="space-y-2">
-                              {eatMore.slice(0, 5).map((item) => (
-                                <div
-                                  key={item.id}
-                                  className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-0.5"
-                                >
-                                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                                    {item.name}
+                              {eatMore.slice(0, 5).map((item) => {
+                                const loc = plan.localizedFoods?.[item.id];
+                                const showEnglish = !languageCode.startsWith("en") && loc?.name;
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-0.5"
+                                  >
+                                    <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                      {showEnglish ? `${loc.name} (${item.name})` : item.name}
+                                    </div>
+                                    <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                                      {loc?.why && !languageCode.startsWith("en") ? loc.why : item.why}
+                                    </div>
+                                    {loc?.why && !languageCode.startsWith("en") && (
+                                      <div className="text-[10px] text-slate-400 dark:text-slate-500">
+                                        {item.why}
+                                      </div>
+                                    )}
                                   </div>
-                                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                                    {item.why}
-                                  </div>
-                                </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           </div>
                         )}
@@ -299,22 +314,33 @@ export function DietWellbeingTab({
                         {limit.length > 0 && (
                           <div className="space-y-2">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                              Limit
+                              {plan.localizedLabels?.limit && !languageCode.startsWith("en")
+                                ? `${plan.localizedLabels.limit} (Limit)`
+                                : "Limit"}
                             </span>
                             <div className="space-y-2">
-                              {limit.slice(0, 4).map((item) => (
-                                <div
-                                  key={item.id}
-                                  className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-0.5"
-                                >
-                                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                                    {item.name}
+                              {limit.slice(0, 4).map((item) => {
+                                const loc = plan.localizedFoods?.[item.id];
+                                const showEnglish = !languageCode.startsWith("en") && loc?.name;
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-0.5"
+                                  >
+                                    <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                      {showEnglish ? `${loc.name} (${item.name})` : item.name}
+                                    </div>
+                                    <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                                      {loc?.why && !languageCode.startsWith("en") ? loc.why : item.why}
+                                    </div>
+                                    {loc?.why && !languageCode.startsWith("en") && (
+                                      <div className="text-[10px] text-slate-400 dark:text-slate-500">
+                                        {item.why}
+                                      </div>
+                                    )}
                                   </div>
-                                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                                    {item.why}
-                                  </div>
-                                </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           </div>
                         )}

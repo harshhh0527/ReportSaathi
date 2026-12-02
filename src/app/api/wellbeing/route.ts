@@ -75,6 +75,15 @@ STRICT RULES:
 2. Never give supplement doses, calorie targets, or medicine advice.
 3. Return ONLY valid JSON:
 {
+  "localizedFoods": { "<food_id>": { "name": string, "why": string } },
+  "localizedLabels": {
+    "eatMore": string,
+    "limit": string,
+    "fruits": string,
+    "vegetables": string,
+    "grains_proteins": string,
+    "hydration": string
+  },
   "sampleDay": {
     "breakfast": string,
     "midMorning": string,
@@ -93,6 +102,8 @@ STRICT RULES:
     });
 
     let sampleDay: Record<string, string> | null = null;
+    let localizedFoods: Record<string, { name: string; why: string }> = {};
+    let localizedLabels: Record<string, string> = {};
     let wellbeingHabits: string[] = [
       "Aim for 7–8 hours of regular sleep each night.",
       "Stay hydrated with plain water throughout the day.",
@@ -113,9 +124,18 @@ STRICT RULES:
         }
 
         const parsed = JSON.parse(raw) as {
+          localizedFoods?: Record<string, { name: string; why: string }>;
+          localizedLabels?: Record<string, string>;
           sampleDay?: Record<string, string>;
           wellbeingHabits?: string[];
         };
+
+        if (parsed.localizedFoods) {
+          localizedFoods = parsed.localizedFoods;
+        }
+        if (parsed.localizedLabels) {
+          localizedLabels = parsed.localizedLabels;
+        }
 
         // Server-side allergen re-validation on AI-generated sampleDay text
         if (parsed.sampleDay) {
@@ -160,6 +180,8 @@ STRICT RULES:
       ...basePlan,
       allowedFoodIds: Array.from(allowedFoodIds),
       allowedExerciseIds: Array.from(allowedExerciseIds),
+      localizedFoods,
+      localizedLabels,
       sampleDay,
       wellbeingHabits,
       languageCode,
