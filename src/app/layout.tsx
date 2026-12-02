@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ReportSaathi — AI Lab Report Explainer",
+  title: "VitalSpeak — AI Lab Report Explainer",
   description:
-    "AI Lab Report Explainer with Multilingual Voice, Clinical Guidance, Doctor Visit, and Personalised Diet & Wellbeing.",
+    "VitalSpeak: AI Lab Report Explainer with 40-Language Voice, Clinical Guidance, Doctor Visit, and Personalised Diet & Wellbeing.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

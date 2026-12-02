@@ -302,7 +302,7 @@ export default function Home() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
-                  ReportSaathi
+                  VitalSpeak
                 </span>
                 <span className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-full">
                   AIMM 2026
