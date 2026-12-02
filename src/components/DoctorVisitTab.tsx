@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import type { ExtractedReport, GuidanceResult } from "@/lib/types";
+import type { ExtractedReport, GuidanceResult, SummaryResponse } from "@/lib/types";
 import { recommendSpecialist } from "@/lib/specialist";
 import type { NearbyDoctorPlace } from "@/app/api/doctors/route";
 import {
@@ -19,6 +19,8 @@ interface DoctorVisitTabProps {
   report: ExtractedReport;
   guidance: GuidanceResult;
   country: string;
+  languageCode?: string;
+  uiLabels?: SummaryResponse["ui_labels"];
   patientAddress: string;
   onAddressChange: (addr: string) => void;
   patientCoords: { lat: number; lng: number } | null;
@@ -29,6 +31,8 @@ export function DoctorVisitTab({
   report,
   guidance,
   country,
+  languageCode = "en-IN",
+  uiLabels,
   patientAddress,
   onAddressChange,
   patientCoords,
@@ -127,7 +131,11 @@ export function DoctorVisitTab({
             </div>
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-                Recommended Specialist
+                {uiLabels?.recommendedSpecialistTitle &&
+                !languageCode.startsWith("en") &&
+                uiLabels.recommendedSpecialistTitle.toLowerCase() !== "recommended specialist"
+                  ? `${uiLabels.recommendedSpecialistTitle} (Recommended Specialist)`
+                  : "Recommended Specialist"}
               </span>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {recommendation.primarySpecialty}

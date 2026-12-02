@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import type { ExtractedReport, GuidanceResult, BannerTranslation } from "@/lib/types";
+import type { ExtractedReport, GuidanceResult, BannerTranslation, SummaryResponse } from "@/lib/types";
 import type { WellbeingPlanBase } from "@/lib/wellbeing/engine";
 import { AllergySelect } from "./AllergySelect";
 import { GuidanceBanner } from "./GuidanceBanner";
@@ -31,6 +31,7 @@ interface DietWellbeingTabProps {
   report: ExtractedReport;
   guidance: GuidanceResult;
   translatedBanner?: BannerTranslation | null;
+  uiLabels?: SummaryResponse["ui_labels"];
   languageCode: string;
   country: string;
   selectedAllergies: string[];
@@ -43,6 +44,7 @@ export function DietWellbeingTab({
   report,
   guidance,
   translatedBanner,
+  uiLabels,
   languageCode,
   country,
   selectedAllergies,
@@ -133,7 +135,11 @@ export function DietWellbeingTab({
                 PERSONALISED FOR YOUR REPORT
               </span>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Your Diet & Wellbeing Plan
+                {uiLabels?.wellbeingTitle &&
+                !languageCode.startsWith("en") &&
+                uiLabels.wellbeingTitle.toLowerCase() !== "your diet & wellbeing plan"
+                  ? `${uiLabels.wellbeingTitle} (Your Diet & Wellbeing Plan)`
+                  : "Your Diet & Wellbeing Plan"}
               </h3>
             </div>
           </div>

@@ -591,6 +591,8 @@ export default function Home() {
                     report={report}
                     guidance={guidance}
                     country={country}
+                    languageCode={languageCode}
+                    uiLabels={summaryResponse?.ui_labels}
                     patientAddress={patientAddress}
                     onAddressChange={setPatientAddress}
                     patientCoords={patientCoords}
@@ -606,6 +608,7 @@ export default function Home() {
                     report={report}
                     guidance={guidance}
                     translatedBanner={summaryResponse?.banner}
+                    uiLabels={summaryResponse?.ui_labels}
                     languageCode={languageCode}
                     country={country}
                     selectedAllergies={selectedAllergies}
