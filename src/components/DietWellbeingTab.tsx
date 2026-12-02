@@ -272,7 +272,9 @@ export function DietWellbeingTab({
                       className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3"
                     >
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                        {plan.localizedLabels?.[key] && !languageCode.startsWith("en")
+                        {plan.localizedLabels?.[key] &&
+                        !languageCode.startsWith("en") &&
+                        plan.localizedLabels[key].trim().toLowerCase() !== label.toLowerCase()
                           ? `${plan.localizedLabels[key]} (${label})`
                           : label}
                       </h4>
@@ -280,29 +282,36 @@ export function DietWellbeingTab({
                         {eatMore.length > 0 && (
                           <div className="space-y-2">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                              {plan.localizedLabels?.eatMore && !languageCode.startsWith("en")
+                              {plan.localizedLabels?.eatMore &&
+                              !languageCode.startsWith("en") &&
+                              plan.localizedLabels.eatMore.trim().toLowerCase() !== "eat more"
                                 ? `${plan.localizedLabels.eatMore} (Eat More)`
                                 : "Eat More"}
                             </span>
                             <div className="space-y-2">
                               {eatMore.slice(0, 5).map((item) => {
                                 const loc = plan.localizedFoods?.[item.id];
+                                const englishName = item.name.replace(/\s*\([^)]*\)/g, "").trim();
                                 const showEnglish =
                                   !languageCode.startsWith("en") &&
                                   loc?.name &&
-                                  loc.name.trim().toLowerCase() !== item.name.trim().toLowerCase();
+                                  loc.name.trim().toLowerCase() !== englishName.toLowerCase();
+                                const showWhyEnglish =
+                                  !languageCode.startsWith("en") &&
+                                  loc?.why &&
+                                  loc.why.trim().toLowerCase() !== item.why.trim().toLowerCase();
                                 return (
                                   <div
                                     key={item.id}
                                     className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-0.5"
                                   >
                                     <div className="text-xs font-bold text-slate-900 dark:text-white">
-                                      {showEnglish ? `${loc.name} (${item.name})` : item.name}
+                                      {showEnglish ? `${loc.name} (${englishName})` : englishName}
                                     </div>
                                     <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                                      {loc?.why && !languageCode.startsWith("en") ? loc.why : item.why}
+                                      {showWhyEnglish ? loc.why : item.why}
                                     </div>
-                                    {loc?.why && !languageCode.startsWith("en") && (
+                                    {showWhyEnglish && (
                                       <div className="text-[10px] text-slate-400 dark:text-slate-500">
                                         {item.why}
                                       </div>
@@ -317,29 +326,36 @@ export function DietWellbeingTab({
                         {limit.length > 0 && (
                           <div className="space-y-2">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                              {plan.localizedLabels?.limit && !languageCode.startsWith("en")
+                              {plan.localizedLabels?.limit &&
+                              !languageCode.startsWith("en") &&
+                              plan.localizedLabels.limit.trim().toLowerCase() !== "limit"
                                 ? `${plan.localizedLabels.limit} (Limit)`
                                 : "Limit"}
                             </span>
                             <div className="space-y-2">
                               {limit.slice(0, 4).map((item) => {
                                 const loc = plan.localizedFoods?.[item.id];
+                                const englishName = item.name.replace(/\s*\([^)]*\)/g, "").trim();
                                 const showEnglish =
                                   !languageCode.startsWith("en") &&
                                   loc?.name &&
-                                  loc.name.trim().toLowerCase() !== item.name.trim().toLowerCase();
+                                  loc.name.trim().toLowerCase() !== englishName.toLowerCase();
+                                const showWhyEnglish =
+                                  !languageCode.startsWith("en") &&
+                                  loc?.why &&
+                                  loc.why.trim().toLowerCase() !== item.why.trim().toLowerCase();
                                 return (
                                   <div
                                     key={item.id}
                                     className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-0.5"
                                   >
                                     <div className="text-xs font-bold text-slate-900 dark:text-white">
-                                      {showEnglish ? `${loc.name} (${item.name})` : item.name}
+                                      {showEnglish ? `${loc.name} (${englishName})` : englishName}
                                     </div>
                                     <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                                      {loc?.why && !languageCode.startsWith("en") ? loc.why : item.why}
+                                      {showWhyEnglish ? loc.why : item.why}
                                     </div>
-                                    {loc?.why && !languageCode.startsWith("en") && (
+                                    {showWhyEnglish && (
                                       <div className="text-[10px] text-slate-400 dark:text-slate-500">
                                         {item.why}
                                       </div>
