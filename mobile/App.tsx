@@ -455,6 +455,16 @@ export default function App() {
                     );
                   })}
                 </View>
+                {wellbeingPlan?.safetyGate === "LEVEL_4_EMERGENCY" && (
+                  <View style={{ padding: 12, borderRadius: 10, backgroundColor: "rgba(244,63,94,0.12)", borderWidth: 1, borderColor: "#f43f5e" }}>
+                    <Text style={{ color: "#f43f5e", fontWeight: "700", fontSize: 13 }}>
+                      Please get medical care first
+                    </Text>
+                    <Text style={{ color: textMuted, fontSize: 12, marginTop: 2 }}>
+                      Your report shows critical findings. No diet or exercise plan is shown—please seek immediate medical attention.
+                    </Text>
+                  </View>
+                )}
                 {wellbeingPlan?.sampleDay && (
                   <View style={{ gap: 4, marginTop: 6 }}>
                     <Text style={styles.eyebrow}>SAMPLE DAY</Text>
