@@ -287,7 +287,10 @@ export function DietWellbeingTab({
                             <div className="space-y-2">
                               {eatMore.slice(0, 5).map((item) => {
                                 const loc = plan.localizedFoods?.[item.id];
-                                const showEnglish = !languageCode.startsWith("en") && loc?.name;
+                                const showEnglish =
+                                  !languageCode.startsWith("en") &&
+                                  loc?.name &&
+                                  loc.name.trim().toLowerCase() !== item.name.trim().toLowerCase();
                                 return (
                                   <div
                                     key={item.id}
@@ -321,7 +324,10 @@ export function DietWellbeingTab({
                             <div className="space-y-2">
                               {limit.slice(0, 4).map((item) => {
                                 const loc = plan.localizedFoods?.[item.id];
-                                const showEnglish = !languageCode.startsWith("en") && loc?.name;
+                                const showEnglish =
+                                  !languageCode.startsWith("en") &&
+                                  loc?.name &&
+                                  loc.name.trim().toLowerCase() !== item.name.trim().toLowerCase();
                                 return (
                                   <div
                                     key={item.id}

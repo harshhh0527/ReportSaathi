@@ -72,7 +72,8 @@ export async function POST(req: NextRequest) {
 OUTPUT LANGUAGE: ${langName} (${languageCode}). Write all user-facing text in ${langName}.
 STRICT RULES:
 1. You MUST ONLY use food IDs from the provided allowedFoods list and exercise IDs from allowedExercises. NEVER invent or add any food, ingredient, or exercise outside those lists.
-2. Never give supplement doses, calorie targets, or medicine advice.
+2. In localizedFoods, translate every food name into ${langName} (${languageCode}) native script (e.g. native common name, NOT English).
+3. Never give supplement doses, calorie targets, or medicine advice.
 3. Return ONLY valid JSON:
 {
   "localizedFoods": { "<food_id>": { "name": string, "why": string } },
