@@ -174,6 +174,8 @@ export function DietWellbeingTab({
 
       {/* 2. Allergy Card */}
       <AllergySelect
+        languageCode={languageCode}
+        title={uiLabels?.allergyTitle}
         selectedAllergies={selectedAllergies}
         onChangeAllergies={onChangeAllergies}
         customAllergies={customAllergies}

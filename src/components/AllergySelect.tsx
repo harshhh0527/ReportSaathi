@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import allergensData from "@/lib/wellbeing/allergens.json";
 import { Search, X, Plus, ShieldAlert } from "lucide-react";
 
 interface AllergySelectProps {
+  languageCode?: string;
+  title?: string;
   selectedAllergies: string[];
   onChangeAllergies: (next: string[]) => void;
   customAllergies: string[];
@@ -12,6 +14,8 @@ interface AllergySelectProps {
 }
 
 export function AllergySelect({
+  languageCode = "en-IN",
+  title,
   selectedAllergies,
   onChangeAllergies,
   customAllergies,
@@ -19,6 +23,35 @@ export function AllergySelect({
 }: AllergySelectProps) {
   const [search, setSearch] = useState("");
   const [customInput, setCustomInput] = useState("");
+  const [translatedLabels, setTranslatedLabels] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (languageCode.startsWith("en")) {
+      setTranslatedLabels({});
+      return;
+    }
+    const controller = new AbortController();
+    fetch("/api/allergies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({ languageCode }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.labels) setTranslatedLabels(d.labels);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [languageCode]);
+
+  const formatLabel = (id: string, englishLabel: string) => {
+    const loc = translatedLabels[id];
+    if (loc && !languageCode.startsWith("en") && loc.trim().toLowerCase() !== englishLabel.trim().toLowerCase()) {
+      return `${loc} (${englishLabel})`;
+    }
+    return englishLabel;
+  };
 
   const isNoneSelected = selectedAllergies.includes("none");
 
@@ -91,7 +124,9 @@ export function AllergySelect({
         <div className="flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-sky-600 dark:text-sky-400" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            If you have any allergy, please select
+            {title && !languageCode.startsWith("en") && title.toLowerCase() !== "if you have any allergy, please select"
+              ? `${title} (If you have any allergy, please select)`
+              : "If you have any allergy, please select"}
           </h3>
         </div>
         {(selectedAllergies.length > 0 || customAllergies.length > 0) && (
@@ -175,7 +210,7 @@ export function AllergySelect({
         {filteredGroups.map((group) => (
           <div key={group.id} className="space-y-1.5">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {group.label}
+              {formatLabel(group.id, group.label)}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5">
               {group.items.map((item) => {
@@ -195,7 +230,7 @@ export function AllergySelect({
                       onChange={() => toggleAllergy(item.id)}
                       className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{formatLabel(item.id, item.label)}</span>
                   </label>
                 );
               })}
